@@ -171,7 +171,7 @@ struct PrayerWidgetEntryView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                         Text(slot.time)
-                            .font(.system(size: 8, weight: .semibold, design: .rounded))
+                            .font(.system(size: 7, weight: .semibold, design: .rounded))
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                     }
@@ -195,6 +195,22 @@ struct PrayerWidgetEntryView: View {
                         .foregroundStyle(brandGold)
                 }
                 Spacer()
+                if entry.zikr != nil {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("Zikr heute")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        Text("\(Int(zikrPercent(for: entry.zikr)))%")
+                            .font(.title2.weight(.bold))
+                            .foregroundStyle(brandEmerald)
+                    }
+                    .padding(.leading, 14)
+                    .overlay(alignment: .leading) {
+                        Rectangle()
+                            .fill(Color.secondary.opacity(0.2))
+                            .frame(width: 1)
+                    }
+                }
             }
             .padding()
 
@@ -224,16 +240,19 @@ struct PrayerWidgetEntryView: View {
 private let brandGold = Color(red: 0.788, green: 0.635, blue: 0.235)   // #C9A23C
 private let brandEmerald = Color(red: 0.231, green: 0.639, blue: 0.463) // #3BA376
 
+/* Von der Dashboard-Ansicht UND dem mittleren Home-Screen-Widget genutzt,
+   damit beide denselben Prozentsatz zeigen. */
+func zikrPercent(for zikr: SharedZikrCounts?) -> Double {
+    guard let z = zikr else { return 0 }
+    let targets = [200.0, 100.0, 100.0]
+    let counts = [Double(z.zikr1), Double(z.zikr2), Double(z.zikr3)]
+    let ratios = zip(counts, targets).map { min($0 / $1, 1.0) }
+    return ratios.reduce(0, +) / Double(ratios.count) * 100
+}
+
 private struct PrayerDashboardView: View {
     let entry: PrayerEntry
-
-    private var zikrPercent: Double {
-        guard let z = entry.zikr else { return 0 }
-        let targets = [200.0, 100.0, 100.0]
-        let counts = [Double(z.zikr1), Double(z.zikr2), Double(z.zikr3)]
-        let ratios = zip(counts, targets).map { min($0 / $1, 1.0) }
-        return ratios.reduce(0, +) / Double(ratios.count) * 100
-    }
+    private var zikrPct: Double { zikrPercent(for: entry.zikr) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -270,9 +289,9 @@ private struct PrayerDashboardView: View {
 
             if let z = entry.zikr {
                 HStack(spacing: 8) {
-                    ProgressView(value: zikrPercent, total: 100)
+                    ProgressView(value: zikrPct, total: 100)
                         .tint(brandGold)
-                    Text("Zikr \(Int(zikrPercent))%")
+                    Text("Zikr \(Int(zikrPct))%")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .fixedSize()
