@@ -1,6 +1,6 @@
 /* Version hochzaehlen, wenn sich die Logik hier aendert: Der activate-Handler
    loescht daraufhin alle aelteren Caches. */
-const CACHE_NAME = 'r2s-v3';
+const CACHE_NAME = 'r2s-v4';
 const OFFLINE_URL = '/offline';
 
 /* Wie lange auf das Netz gewartet wird, bevor aus dem Cache geliefert wird.

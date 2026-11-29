@@ -160,17 +160,20 @@ struct PrayerWidgetEntryView: View {
             // Alle 5 Gebete auf einen Blick - sehr wenig Platz, deshalb Icon +
             // abgekuerzter Name + Uhrzeit pro Spalte, das naechste Gebet
             // hervorgehoben.
-            HStack(spacing: 7) {
+            HStack(spacing: 5) {
                 ForEach(entry.allPrayers, id: \.id) { slot in
                     VStack(spacing: 1) {
                         Image(systemName: prayerIconName(for: slot.id))
-                            .font(.system(size: 11))
+                            .font(.system(size: 10))
                         Text(slot.name.prefix(3))
                             .font(.system(size: 7, weight: .semibold))
                             .textCase(.uppercase)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                         Text(slot.time)
-                            .font(.system(size: 9, weight: .semibold, design: .rounded))
-                            .minimumScaleFactor(0.7)
+                            .font(.system(size: 8, weight: .semibold, design: .rounded))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                     }
                     .opacity(slot.id == entry.nextPrayerId ? 1.0 : 0.55)
                 }
