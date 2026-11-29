@@ -3,9 +3,9 @@ import SwiftUI
 
 /* Holt die Gebetszeiten direkt per REST von Supabase (anon-Schluessel,
    oeffentliche Leserechte - siehe Migration "allow_anon_select_prayer_times").
-   Oeffentliche Information, deshalb bewusst ohne Login - anders als die
-   Zikr-Zahlen (SharedZikr, lokal aus der App-Group) und "Fahrt anbieten"
-   (RideActions.swift, braucht den echten Nutzer-Token aus SharedSession). */
+   Oeffentliche Information, deshalb bewusst ohne Login. "Fahrt anbieten"
+   im Widget oeffnet nur per Deep-Link die /fahrt-Seite der App (siehe
+   PrayerWidgetEntryView unten), braucht also keinen eigenen Token. */
 
 private let prayerTimesURL = URL(string: "\(SupabaseConfig.baseURL)/rest/v1/prayer_times?select=id,name,time&order=sort_order")!
 
@@ -42,7 +42,6 @@ struct PrayerEntry: TimelineEntry {
     let nextPrayerId: String
     let allPrayers: [PrayerSlot] // sortiert, alle 5 mit ihrem naechsten Eintreffzeitpunkt
     let zikr: SharedZikrCounts?
-    let lastRideStatus: SharedRideActionStatus?
 }
 
 func berlinCalendar() -> Calendar {
@@ -65,9 +64,6 @@ func nextOccurrence(ofTime time: String, after reference: Date, calendar: Calend
     return calendar.date(byAdding: .day, value: 1, to: candidate)
 }
 
-/* Von Widget-Timeline UND "Fahrt anbieten"-AppIntent genutzt (RideActions.swift)
-   - beide muessen unabhaengig voneinander wissen, welches Gebet als naechstes
-   drankommt, ohne dass eine Seite von der anderen abhaengt. */
 func fetchPrayerSlots() async throws -> [PrayerSlot] {
     let now = Date()
     let calendar = berlinCalendar()
@@ -92,10 +88,9 @@ private func fetchPrayerEntry() async -> PrayerEntry {
     let calendar = berlinCalendar()
     let fallbackDate = calendar.date(byAdding: .hour, value: 1, to: now) ?? now
     let zikr = SharedZikr.load()
-    let rideStatus = SharedRideStatus.load()
     let fallback = PrayerEntry(
         date: now, prayerName: "Gebet", prayerDate: fallbackDate,
-        nextPrayerId: "", allPrayers: [], zikr: zikr, lastRideStatus: rideStatus
+        nextPrayerId: "", allPrayers: [], zikr: zikr
     )
 
     do {
@@ -104,7 +99,7 @@ private func fetchPrayerEntry() async -> PrayerEntry {
 
         return PrayerEntry(
             date: now, prayerName: next.name, prayerDate: next.occurrence,
-            nextPrayerId: next.id, allPrayers: slots, zikr: zikr, lastRideStatus: rideStatus
+            nextPrayerId: next.id, allPrayers: slots, zikr: zikr
         )
     } catch {
         return fallback
@@ -115,7 +110,7 @@ struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> PrayerEntry {
         PrayerEntry(
             date: Date(), prayerName: "Dhuhr", prayerDate: Date().addingTimeInterval(3600),
-            nextPrayerId: "dhuhr", allPrayers: [], zikr: nil, lastRideStatus: nil
+            nextPrayerId: "dhuhr", allPrayers: [], zikr: nil
         )
     }
 
@@ -149,11 +144,17 @@ struct PrayerWidgetEntryView: View {
             Text("\(entry.prayerName) \(entry.prayerDate, style: .time)")
 
         case .accessoryCircular:
-            VStack(spacing: 2) {
+            VStack(spacing: 1) {
                 Image(systemName: prayerIconName(for: entry.nextPrayerId))
-                    .font(.system(size: 16))
+                    .font(.system(size: 13))
+                Text(entry.prayerName.prefix(3))
+                    .font(.system(size: 9, weight: .semibold))
+                    .textCase(.uppercase)
+                    .lineLimit(1)
                 Text(entry.prayerDate, style: .time)
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
 
         case .accessoryRectangular:
@@ -298,33 +299,21 @@ private struct PrayerDashboardView: View {
                 }
             }
 
-            // Bewusst .buttonStyle(.plain) statt .borderedProminent: iOS' neuer
-            // "Liquid Glass"-Stil machte den Knopf im Dark Mode komplett weiss
+            // Oeffnet per Deep-Link direkt die /fahrt-Seite der App (siehe
+            // DeepLinkHandler.tsx) statt eine Hintergrund-Aktion auszufuehren -
+            // bewusst .buttonStyle(.plain) statt .borderedProminent: iOS' neuer
+            // "Liquid Glass"-Stil machte Knoepfe im Dark Mode komplett weiss
             // und unleserlich, weder .tint() noch .backgroundStyle() konnten
-            // das zuverlaessig uebersteuern. Die Fuellung wird jetzt komplett
+            // das zuverlaessig uebersteuern. Die Fuellung wird deshalb komplett
             // selbst gezeichnet - garantiert dieselbe Farbe auf jedem Geraet/
-            // Modus. Die Interaktivitaet haengt am Button(intent:) selbst,
-            // nicht am Stil obendrauf, bleibt also unveraendert erhalten.
-            Button(intent: OfferRideIntent()) {
+            // Modus.
+            Link(destination: URL(string: "app.ride2salah.mobile://fahrt")!) {
                 Label("Fahrt anbieten", systemImage: "car.fill")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
                     .background(brandEmerald, in: RoundedRectangle(cornerRadius: 10))
-            }
-            .buttonStyle(.plain)
-
-            if let status = entry.lastRideStatus {
-                HStack(alignment: .top, spacing: 4) {
-                    Image(systemName: status.success ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                        .font(.caption2)
-                    Text(status.message)
-                        .font(.caption2)
-                        .lineLimit(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .foregroundStyle(status.success ? brandEmerald : .secondary)
             }
         }
         .padding(14)

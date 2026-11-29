@@ -2,56 +2,20 @@ import Capacitor
 import WidgetKit
 
 /* Bruecke von der Web-App zum Widget: die Extension laeuft als eigener,
-   komplett getrennter Prozess und hat keinen Zugriff auf den Supabase-
-   Login der Haupt-App. Diese Bruecke spiegelt bei jeder Session-/Zikr-
-   Aenderung den aktuellen Stand in die geteilte Keychain/App-Group
-   (SharedSession.swift, von beiden Targets genutzt) und stoesst danach
-   einen Reload der Widget-Timelines an, damit die Anzeige sofort
-   nachzieht statt erst beim naechsten planmaessigen Update. */
+   komplett getrennter Prozess und hat keinen Zugriff auf den Zustand der
+   Haupt-App. Diese Bruecke spiegelt bei jeder Zikr-Aenderung den
+   aktuellen Stand in die geteilte App-Group (SharedSession.swift, von
+   beiden Targets genutzt) und stoesst danach einen Reload der Widget-
+   Timelines an, damit die Anzeige sofort nachzieht statt erst beim
+   naechsten planmaessigen Update. */
 @objc(WidgetSyncPlugin)
 public class WidgetSyncPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "WidgetSyncPlugin"
     public let jsName = "WidgetSync"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "setSession", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "clearSession", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setZikrCounts", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "debugStatus", returnType: CAPPluginReturnPromise),
     ]
-
-    @objc func setSession(_ call: CAPPluginCall) {
-        guard
-            let accessToken = call.getString("accessToken"),
-            let refreshToken = call.getString("refreshToken"),
-            let userId = call.getString("userId")
-        else {
-            call.reject("accessToken, refreshToken und userId sind erforderlich")
-            return
-        }
-        let expiresAt = call.getDouble("expiresAt") ?? (Date().timeIntervalSince1970 + 3600)
-
-        let status = SharedSession.save(SharedAuthSession(
-            accessToken: accessToken,
-            refreshToken: refreshToken,
-            expiresAt: expiresAt,
-            userId: userId
-        ))
-        WidgetCenter.shared.reloadAllTimelines()
-        if status == errSecSuccess {
-            call.resolve()
-        } else {
-            // Trotzdem resolve() statt reject(): ein fehlgeschlagenes Teilen
-            // soll den normalen Login-Fluss nicht stoeren - debugStatus()
-            // macht den Fehler sichtbar, ohne den Nutzer zu blockieren.
-            call.resolve(["keychainStatus": status])
-        }
-    }
-
-    @objc func clearSession(_ call: CAPPluginCall) {
-        SharedSession.clear()
-        WidgetCenter.shared.reloadAllTimelines()
-        call.resolve()
-    }
 
     @objc func setZikrCounts(_ call: CAPPluginCall) {
         let counts = SharedZikrCounts(
@@ -65,19 +29,15 @@ public class WidgetSyncPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve()
     }
 
-    /* Nur zur Fehlersuche: liest beide geteilten Speicher zurueck, damit man
-       in der App sehen kann, ob die Keychain/App-Group ueberhaupt
+    /* Nur zur Fehlersuche: liest die geteilte App-Group zurueck, damit man
+       in der App sehen kann, ob die Freigabe zum Widget ueberhaupt
        funktioniert - ohne das muesste man blind raten, ob das Schreiben
        oder das Lesen (Widget-Seite) das Problem ist. */
     @objc func debugStatus(_ call: CAPPluginCall) {
-        let session = SharedSession.load()
         let zikr = SharedZikr.load()
         let appGroupReachable = UserDefaults(suiteName: appGroupId) != nil
         call.resolve([
             "appGroupReachable": appGroupReachable,
-            "hasSharedSession": session != nil,
-            "sessionUserId": session?.userId ?? "",
-            "sessionExpiresAt": session?.expiresAt ?? 0,
             "hasSharedZikr": zikr != nil,
             "zikrDateKey": zikr?.dateKey ?? "",
         ])

@@ -26,7 +26,7 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'settings' | 'stats'>('settings');
-  // Nur zur Fehlersuche, ob die geteilte Sitzung/Zikr-Daten das Widget
+  // Nur zur Fehlersuche, ob die geteilten Zikr-Daten das Widget
   // erreichen - spaeter wieder entfernen, sobald das geklaert ist.
   const [widgetDebug, setWidgetDebug] = useState<any>(null);
   useEffect(() => {
