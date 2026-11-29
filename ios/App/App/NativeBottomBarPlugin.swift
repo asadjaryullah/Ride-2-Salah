@@ -36,7 +36,7 @@ public class NativeBottomBarPlugin: CAPPlugin, CAPBridgedPlugin {
         NSLayoutConstraint.activate([
             bar.leadingAnchor.constraint(equalTo: rootView.leadingAnchor, constant: 20),
             bar.trailingAnchor.constraint(equalTo: rootView.trailingAnchor, constant: -20),
-            bar.bottomAnchor.constraint(equalTo: rootView.safeAreaLayoutGuide.bottomAnchor, constant: -8),
+            bar.bottomAnchor.constraint(equalTo: rootView.bottomAnchor, constant: -34),
             bar.heightAnchor.constraint(equalToConstant: NativeBottomBarView.height),
         ])
 
