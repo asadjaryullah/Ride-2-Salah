@@ -10,8 +10,6 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { todayBerlin } from '@/lib/date';
 import { shareText, openWhatsAppChat } from '@/lib/share';
-import { Browser } from '@capacitor/browser';
-import { Capacitor } from '@capacitor/core';
 import { watchPosition, clearWatch } from '@/lib/geolocation';
 
 const MAP_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
@@ -521,13 +519,13 @@ export default function DriverDashboard() {
                  const destination = `${MOSQUE_LOCATION.lat},${MOSQUE_LOCATION.lng}`;
                  const waypoints = passengers.map(p => `${p.pickup_lat},${p.pickup_lon}`).join('|');
                  const url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&waypoints=${waypoints}&travelmode=driving`;
-                 // maps.google.com ist bei iOS/Android als Universal Link fuer
-                 // die jeweils installierte Karten-App registriert - der
-                 // In-App-Browser reicht das zuverlaessiger weiter als
-                 // window.open, das in der nativen App sonst ueber den
-                 // System-Browser liefe.
-                 if (Capacitor.isNativePlatform()) Browser.open({ url });
-                 else window.open(url, '_blank');
+                 // Direkt oeffnen statt ueber den Capacitor-In-App-Browser
+                 // (Browser.open): maps.google.com ist bei iOS/Android als
+                 // Universal Link fuer die jeweils installierte Karten-App
+                 // registriert - window.open loest das zuverlaessig direkt
+                 // aus, ohne den unnoetigen Zwischenschritt ueber ein
+                 // In-App-Browser-Fenster.
+                 window.open(url, '_blank');
               }}
             >
               <Navigation className="mr-1.5" size={17} /> Navigation
