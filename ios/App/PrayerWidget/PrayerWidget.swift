@@ -219,17 +219,29 @@ struct PrayerWidgetEntryView: View {
             PrayerDashboardView(entry: entry)
 
         default: // .systemSmall
-            VStack(spacing: 6) {
-                Image(systemName: prayerIconName(for: entry.nextPrayerId))
-                    .font(.system(size: 22))
-                    .foregroundStyle(brandGold)
+            // Gebetsname gross und dominant links, Icon+Uhrzeit kleiner
+            // rechts gruppiert - das Icon in einem abgerundeten Badge statt
+            // frei schwebend, passend zum Icon-Badge-Stil der restlichen App
+            // (z.B. die Kachel-Icons auf der Startseite).
+            HStack(alignment: .center, spacing: 8) {
                 Text(entry.prayerName)
-                    .font(.headline)
-                Text(entry.prayerDate, style: .time)
-                    .font(.subheadline)
-                    .foregroundStyle(brandGold)
+                    .font(.system(size: 26, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Spacer(minLength: 4)
+                VStack(alignment: .trailing, spacing: 4) {
+                    Image(systemName: prayerIconName(for: entry.nextPrayerId))
+                        .font(.system(size: 14))
+                        .foregroundStyle(brandGold)
+                        .frame(width: 24, height: 24)
+                        .background(brandGold.opacity(0.15), in: RoundedRectangle(cornerRadius: 7))
+                    Text(entry.prayerDate, style: .time)
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(brandGold)
+                        .lineLimit(1)
+                }
             }
-            .padding()
+            .padding(14)
         }
     }
 }

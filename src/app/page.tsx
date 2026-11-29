@@ -79,17 +79,11 @@ export default function HomePage() {
   const router = useTransitionRouter();
 
   const [loading, setLoading] = useState(true);
-  // Der volle Gruss-Name-Logo-Intro laeuft nur beim allerersten Start -
-  // danach nur noch der schlichte Lader, solange der echte Ladezustand es
-  // verlangt. Lazy-Initializer liest localStorage synchron beim ersten
-  // Render, damit es keinen kurzen Umschalt-Blitz gibt.
-  const [showIntro] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    try { return !localStorage.getItem('ride2salah_intro_seen'); } catch { return false; }
-  });
-  // Mindestanzeige des Intros, damit die Animation (Gruss -> Name -> Logo)
-  // immer ganz durchlaeuft statt bei schneller Verbindung abgeschnitten zu
-  // werden - haengt bewusst nicht am echten Ladezustand.
+  // Mindestanzeige des Ladescreens (Gruss -> Name -> Logo), damit die
+  // Animation bei JEDEM App-Start immer ganz durchlaeuft statt bei
+  // schneller Verbindung abgeschnitten zu werden - haengt bewusst nicht
+  // am echten Ladezustand. Laeuft nicht nur einmalig: das ist ein
+  // Boot-Screen, kein Onboarding, soll also jedes Mal zu sehen sein.
   const [splashMinElapsed, setSplashMinElapsed] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [user, setUser] = useState<any>(null);
@@ -129,13 +123,9 @@ export default function HomePage() {
   const [togglingMaybe, setTogglingMaybe] = useState(false);
 
   useEffect(() => {
-    if (!showIntro) return;
-    const t = setTimeout(() => {
-      setSplashMinElapsed(true);
-      try { localStorage.setItem('ride2salah_intro_seen', '1'); } catch {}
-    }, 1800);
+    const t = setTimeout(() => setSplashMinElapsed(true), 1800);
     return () => clearTimeout(t);
-  }, [showIntro]);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -372,34 +362,14 @@ export default function HomePage() {
   };
 
   /* ── LADESCREEN ── */
-  if (loading || (showIntro && !splashMinElapsed)) {
-    if (!showIntro) {
-      // Wiederkehrender Besuch: nicht mehr die grosse Salam-Einfuehrung,
-      // aber weiterhin animiert (Puls + Schweben wie zuvor) statt eines
-      // starren Standbilds - laeuft genau so lange wie der echte
-      // Ladezustand tatsaechlich braucht, ohne künstliche Mindestzeit.
-      return (
-        <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--app-bg)' }}>
-          <div className="relative w-16 h-16 flex items-center justify-center">
-            <div className="absolute inset-0 rounded-full animate-pulse-ring" style={{ background: 'var(--app-gold)' }} />
-            <div className="relative w-11 h-11 animate-float">
-              <Image src="/mark.png" alt="Ride2Salah" fill className="object-contain"
-                style={{ filter: 'drop-shadow(0 0 20px var(--app-gold-glow))' }} />
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    /* Nur beim allerersten Start: Gruss, (Vor-)Name und Logo blenden
-       nacheinander EIN und bleiben danach alle zusammen stehen
-       (splash-step-1/2/3 in globals.css) - ein einziges aufbauendes Bild
-       statt mehrerer Bildschirme, die sich gegenseitig ersetzen.
-       profile.full_name ist oft schon da, bevor splashMinElapsed abgelaufen
-       ist (gleicher initApp-Durchlauf, siehe Ladezustand oben) - sonst
-       faellt's auf den App-Namen zurueck. Das Logo pulsiert/schwebt
-       dauerhaft weiter (wie beim wiederkehrenden Lader), statt nur einmal
-       einzublenden. */
+  if (loading || !splashMinElapsed) {
+    /* Bei JEDEM App-Start: Gruss, (Vor-)Name und Logo blenden nacheinander
+       EIN und bleiben danach alle zusammen stehen (splash-step-1/2/3 in
+       globals.css) - ein einziges aufbauendes Bild statt mehrerer
+       Bildschirme, die sich gegenseitig ersetzen. profile.full_name ist
+       oft schon da, bevor splashMinElapsed abgelaufen ist (gleicher
+       initApp-Durchlauf, siehe Ladezustand oben) - sonst faellt's auf den
+       App-Namen zurueck. Das Logo pulsiert/schwebt dauerhaft weiter. */
     const firstName = profile?.full_name?.split(' ')[0];
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-5 px-8" style={{ background: 'var(--app-bg)' }}>
