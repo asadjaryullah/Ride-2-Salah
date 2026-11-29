@@ -300,11 +300,17 @@ private struct PrayerDashboardView: View {
 
             Button(intent: OfferRideIntent()) {
                 Label("Fahrt anbieten", systemImage: "car.fill")
-                    .font(.caption.weight(.semibold))
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .tint(brandEmerald)
+            // iOS' neuer "Liquid Glass"-Button-Stil macht .borderedProminent
+            // teils halbdurchsichtig - erzwingt hier zusaetzlich eine feste,
+            // deckende Fuellung, damit der Knopf auf jedem Hintergrund klar
+            // erkennbar bleibt statt mit dem Widget-Hintergrund zu verschmelzen.
+            .backgroundStyle(brandEmerald)
 
             if let status = entry.lastRideStatus {
                 HStack(spacing: 4) {
