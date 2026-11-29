@@ -238,10 +238,11 @@
   to   { transform: rotate(360deg); }
 }
 
-/* Ladescreen-Intro (nur beim allerersten Start, siehe page.tsx): Gruss,
-   Name und Logo blenden nacheinander EIN und bleiben danach alle zusammen
-   stehen - kein Ersetzen/Wegblenden des vorigen Elements, das wirkte wie
-   ein abrupter Szenenwechsel statt einer einzigen, fliessenden Geste. */
+/* Ladescreen-Intro (bei jedem App-Start, siehe page.tsx): Label, Logo,
+   Name und Arabic-Karte blenden nacheinander EIN und bleiben danach alle
+   zusammen stehen - kein Ersetzen/Wegblenden des vorigen Elements, das
+   wirkte wie ein abrupter Szenenwechsel statt einer einzigen, fliessenden
+   Geste. */
 @keyframes splash-step {
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
@@ -264,9 +265,10 @@
 .animate-pulse-ring  { animation: pulse-ring 1.4s cubic-bezier(0.4,0,0.6,1) infinite; }
 .animate-glow-pulse  { animation: glow-pulse 2.5s ease-in-out infinite; }
 
-.splash-step-1 { animation: splash-step 0.6s var(--ease-out) both 0s; }
-.splash-step-2 { animation: splash-step 0.6s var(--ease-out) both 0.55s; }
-.splash-step-3 { animation: splash-step 0.6s var(--ease-out) both 1.05s; }
+.splash-step-0 { animation: splash-step 0.6s var(--ease-out) both 0s; }
+.splash-step-1 { animation: splash-step 0.6s var(--ease-out) both 0.5s; }
+.splash-step-2 { animation: splash-step 0.6s var(--ease-out) both 1.0s; }
+.splash-step-3 { animation: splash-step 0.6s var(--ease-out) both 1.5s; }
 
 .stagger-1 { animation: slide-up 0.28s var(--ease-out) both 0s; }
 .stagger-2 { animation: slide-up 0.28s var(--ease-out) both 0.04s; }
@@ -448,7 +450,7 @@
   .animate-pulse-ring { animation: none; }
   .animate-glow-pulse { animation: none; opacity: 0.7; }
   .animate-shake, .animate-pop { animation: none; }
-  .splash-step-1, .splash-step-2, .splash-step-3 { animation: none; opacity: 1; transform: none; }
+  .splash-step-0, .splash-step-1, .splash-step-2, .splash-step-3 { animation: none; opacity: 1; transform: none; }
   /* Sawab-Moment ohne Bewegung: Der Ring entfaellt, Haekchen und Zeile
      blenden nur ein. Die Aussage bleibt, das Herumspringen nicht. */
   .animate-sawab-ring { animation: none; opacity: 0; }
