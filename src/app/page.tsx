@@ -368,46 +368,49 @@ export default function HomePage() {
   /* ── LADESCREEN ── */
   if (loading || !splashMinElapsed) {
     /* Bei JEDEM App-Start, als vollwertiger Bildschirm statt einer kleinen
-       Zeile in der Mitte - Arabic-Gruss ganz oben, Name darunter, grosses
-       schwebendes Logo mit Pulsring in der Mitte, Moschee-Name ganz unten
-       (explizite Reihenfolge/Groesse so vom Nutzer anhand eines Screenshots
+       Zeile in der Mitte - Arabic-Gruss OHNE Kasten (nur Text) ganz oben,
+       individueller Name darunter, grosses schwebendes Logo mit Pulsring in
+       der Mitte, "Ride2Salah"-Markenname darunter, Moschee-Name ganz unten
+       (explizite Reihenfolge so vom Nutzer anhand von Screenshot-Vergleichen
        festgelegt). Vier Schritte blenden nacheinander EIN und bleiben
        danach alle zusammen stehen (splash-step-0..3 in globals.css).
        profile.full_name ist oft schon da, bevor splashMinElapsed abgelaufen
-       ist (gleicher initApp-Durchlauf, siehe Ladezustand oben) - sonst
-       faellt's auf den App-Namen zurueck. */
+       ist (gleicher initApp-Durchlauf, siehe Ladezustand oben) - fehlt er
+       noch (z.B. ausgeloggt), entfaellt die persoenliche Zeile einfach. */
     const firstName = profile?.full_name?.split(' ')[0];
     return (
       <div className="h-screen flex flex-col items-center px-8 pt-16 pb-12 relative overflow-hidden" style={{ background: 'var(--app-bg)' }}>
         <div className="absolute inset-0 pointer-events-none"
           style={{ background: 'radial-gradient(ellipse at 50% 42%, var(--app-gold-dim), transparent 62%)' }} />
 
-        {/* Oben: Arabic-Gruss-Karte */}
-        <div className="splash-step-0 relative z-10 w-full max-w-xs rounded-3xl"
-          style={{ background: 'var(--app-surface2)', border: '1px solid var(--app-border)' }}>
-          <div className="relative z-10 py-5 px-6">
-            <p dir="rtl" className="font-arabic text-3xl text-center leading-relaxed"
-              style={{ color: 'var(--app-gold)', textShadow: '0 0 20px var(--app-gold-glow)' }}>
-              السلام عليكم ورحمة الله وبركاته
+        {/* Oben: Arabic-Gruss (ohne Kasten) + individueller Name */}
+        <div className="splash-step-0 relative z-10 flex flex-col items-center gap-2 w-full max-w-xs">
+          <p dir="rtl" className="font-arabic text-3xl text-center leading-relaxed"
+            style={{ color: 'var(--app-gold)', textShadow: '0 0 20px var(--app-gold-glow)' }}>
+            السلام عليكم ورحمة الله وبركاته
+          </p>
+          {firstName && (
+            <p className="text-base font-semibold" style={{ color: 'var(--app-text)' }}>
+              Salam, {firstName}
             </p>
-          </div>
+          )}
         </div>
 
-        {/* Mitte: Name + Logo/Puls, nimmt den restlichen Raum ein statt als
-            Block zusammen mit allem anderen in der Bildschirmmitte zu
+        {/* Mitte: Logo/Puls + Markenname, nimmt den restlichen Raum ein statt
+            als Block zusammen mit allem anderen in der Bildschirmmitte zu
             haengen - genau das liess oben/unten grosse leere Flaechen. */}
-        <div className="relative z-10 flex-1 flex flex-col items-center justify-center gap-7 w-full max-w-xs">
-          <p className="splash-step-1 text-2xl font-extrabold text-center" style={{ color: 'var(--app-text)', letterSpacing: '-0.02em' }}>
-            {firstName ? `Salam, ${firstName}` : 'Ride2Salah'}
-          </p>
-
-          <div className="splash-step-2 relative w-36 h-36 flex items-center justify-center">
+        <div className="relative z-10 flex-1 flex flex-col items-center justify-center gap-5 w-full max-w-xs">
+          <div className="splash-step-1 relative w-36 h-36 flex items-center justify-center">
             <div className="absolute inset-0 rounded-full animate-pulse-ring" style={{ background: 'var(--app-gold)' }} />
             <div className="relative w-28 h-28 animate-float">
               <Image src="/mark.png" alt="Ride2Salah" fill className="object-contain"
                 style={{ filter: 'drop-shadow(0 0 30px var(--app-gold-glow))' }} />
             </div>
           </div>
+
+          <p className="splash-step-2 text-2xl font-extrabold text-center" style={{ color: 'var(--app-text)', letterSpacing: '-0.02em' }}>
+            Ride2Salah
+          </p>
         </div>
 
         {/* Unten: Moschee-Name */}
