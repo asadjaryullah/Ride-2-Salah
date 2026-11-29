@@ -16,6 +16,7 @@ public class WidgetSyncPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "setSession", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "clearSession", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setZikrCounts", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "debugStatus", returnType: CAPPluginReturnPromise),
     ]
 
     @objc func setSession(_ call: CAPPluginCall) {
@@ -29,14 +30,21 @@ public class WidgetSyncPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         let expiresAt = call.getDouble("expiresAt") ?? (Date().timeIntervalSince1970 + 3600)
 
-        SharedSession.save(SharedAuthSession(
+        let status = SharedSession.save(SharedAuthSession(
             accessToken: accessToken,
             refreshToken: refreshToken,
             expiresAt: expiresAt,
             userId: userId
         ))
         WidgetCenter.shared.reloadAllTimelines()
-        call.resolve()
+        if status == errSecSuccess {
+            call.resolve()
+        } else {
+            // Trotzdem resolve() statt reject(): ein fehlgeschlagenes Teilen
+            // soll den normalen Login-Fluss nicht stoeren - debugStatus()
+            // macht den Fehler sichtbar, ohne den Nutzer zu blockieren.
+            call.resolve(["keychainStatus": status])
+        }
     }
 
     @objc func clearSession(_ call: CAPPluginCall) {
@@ -55,5 +63,23 @@ public class WidgetSyncPlugin: CAPPlugin, CAPBridgedPlugin {
         SharedZikr.save(counts)
         WidgetCenter.shared.reloadTimelines(ofKind: "PrayerWidget")
         call.resolve()
+    }
+
+    /* Nur zur Fehlersuche: liest beide geteilten Speicher zurueck, damit man
+       in der App sehen kann, ob die Keychain/App-Group ueberhaupt
+       funktioniert - ohne das muesste man blind raten, ob das Schreiben
+       oder das Lesen (Widget-Seite) das Problem ist. */
+    @objc func debugStatus(_ call: CAPPluginCall) {
+        let session = SharedSession.load()
+        let zikr = SharedZikr.load()
+        let appGroupReachable = UserDefaults(suiteName: appGroupId) != nil
+        call.resolve([
+            "appGroupReachable": appGroupReachable,
+            "hasSharedSession": session != nil,
+            "sessionUserId": session?.userId ?? "",
+            "sessionExpiresAt": session?.expiresAt ?? 0,
+            "hasSharedZikr": zikr != nil,
+            "zikrDateKey": zikr?.dateKey ?? "",
+        ])
     }
 }

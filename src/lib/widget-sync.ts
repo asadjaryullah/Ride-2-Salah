@@ -19,6 +19,15 @@ interface WidgetSyncPlugin {
     zikr3: number;
     dateKey: string;
   }): Promise<void>;
+  // Nur zur Fehlersuche bei der App-Group/Keychain-Freigabe ans Widget.
+  debugStatus(): Promise<{
+    appGroupReachable: boolean;
+    hasSharedSession: boolean;
+    sessionUserId: string;
+    sessionExpiresAt: number;
+    hasSharedZikr: boolean;
+    zikrDateKey: string;
+  }>;
 }
 
 export const WidgetSync = registerPlugin<WidgetSyncPlugin>('WidgetSync');

@@ -106,7 +106,7 @@ struct OfferRideIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard let session = await SupabaseAuthRefresh.validSession() else {
-            return finish("Bitte einmal die App oeffnen und anmelden, dann klappt das auch vom Sperrbildschirm aus.", success: false)
+            return finish("Bitte einmal die App öffnen & anmelden.", success: false)
         }
 
         let slots: [PrayerSlot]

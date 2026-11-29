@@ -298,28 +298,33 @@ private struct PrayerDashboardView: View {
                 }
             }
 
+            // Bewusst .buttonStyle(.plain) statt .borderedProminent: iOS' neuer
+            // "Liquid Glass"-Stil machte den Knopf im Dark Mode komplett weiss
+            // und unleserlich, weder .tint() noch .backgroundStyle() konnten
+            // das zuverlaessig uebersteuern. Die Fuellung wird jetzt komplett
+            // selbst gezeichnet - garantiert dieselbe Farbe auf jedem Geraet/
+            // Modus. Die Interaktivitaet haengt am Button(intent:) selbst,
+            // nicht am Stil obendrauf, bleibt also unveraendert erhalten.
             Button(intent: OfferRideIntent()) {
                 Label("Fahrt anbieten", systemImage: "car.fill")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                    .background(brandEmerald, in: RoundedRectangle(cornerRadius: 10))
             }
-            .buttonStyle(.borderedProminent)
-            .tint(brandEmerald)
-            // iOS' neuer "Liquid Glass"-Button-Stil macht .borderedProminent
-            // teils halbdurchsichtig - erzwingt hier zusaetzlich eine feste,
-            // deckende Fuellung, damit der Knopf auf jedem Hintergrund klar
-            // erkennbar bleibt statt mit dem Widget-Hintergrund zu verschmelzen.
-            .backgroundStyle(brandEmerald)
+            .buttonStyle(.plain)
 
             if let status = entry.lastRideStatus {
-                HStack(spacing: 4) {
+                HStack(alignment: .top, spacing: 4) {
                     Image(systemName: status.success ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                        .font(.caption2)
                     Text(status.message)
+                        .font(.caption2)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .font(.caption2)
                 .foregroundStyle(status.success ? brandEmerald : .secondary)
-                .lineLimit(2)
             }
         }
         .padding(14)

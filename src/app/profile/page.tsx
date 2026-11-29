@@ -16,6 +16,7 @@ import LocationSettings from '@/components/LocationSettings';
 import { openWhatsAppChat } from '@/lib/share';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
+import { WidgetSync } from '@/lib/widget-sync';
 
 const ADMIN_WHATSAPP = "+4915904273761";
 
@@ -25,6 +26,13 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'settings' | 'stats'>('settings');
+  // Nur zur Fehlersuche, ob die geteilte Sitzung/Zikr-Daten das Widget
+  // erreichen - spaeter wieder entfernen, sobald das geklaert ist.
+  const [widgetDebug, setWidgetDebug] = useState<any>(null);
+  useEffect(() => {
+    if (Capacitor.getPlatform() !== 'ios') return;
+    WidgetSync.debugStatus().then(setWidgetDebug).catch((e) => setWidgetDebug({ error: String(e) }));
+  }, []);
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -317,6 +325,14 @@ export default function ProfilePage() {
                   <LogOut size={18} /> Abmelden
                 </button>
               </div>
+
+              {widgetDebug && (
+                <div className="mt-3 p-3 rounded-xl text-[11px] font-mono leading-relaxed"
+                  style={{ background: 'var(--app-surface1)', color: 'var(--app-text3)', border: '1px dashed var(--app-border)' }}>
+                  <div style={{ fontWeight: 700, marginBottom: 4 }}>Widget-Debug (temporär)</div>
+                  <pre style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{JSON.stringify(widgetDebug, null, 2)}</pre>
+                </div>
+              )}
 
             </div>
           </div>

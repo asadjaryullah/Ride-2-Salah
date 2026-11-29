@@ -33,8 +33,14 @@ struct SharedAuthSession: Codable {
 }
 
 enum SharedSession {
-    static func save(_ session: SharedAuthSession) {
-        guard let data = try? JSONEncoder().encode(session) else { return }
+    /* Gibt den rohen OSStatus-Code zurueck (0 = errSecSuccess), statt ihn wie
+       zuvor stillschweigend zu verwerfen - sonst bleibt ein fehlendes
+       Keychain-Sharing-Entitlement (z.B. errSecMissingEntitlement, -34018)
+       fuer immer unsichtbar: die App "speichert" scheinbar erfolgreich,
+       das Widget findet aber nie etwas. */
+    @discardableResult
+    static func save(_ session: SharedAuthSession) -> OSStatus {
+        guard let data = try? JSONEncoder().encode(session) else { return errSecParam }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: keychainService,
@@ -45,7 +51,7 @@ enum SharedSession {
         var attributes = query
         attributes[kSecValueData as String] = data
         attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-        SecItemAdd(attributes as CFDictionary, nil)
+        return SecItemAdd(attributes as CFDictionary, nil)
     }
 
     static func clear() {
