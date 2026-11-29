@@ -346,9 +346,51 @@ struct PrayerWidget: Widget {
     }
 }
 
+/* Zweites, eigenstaendiges Lock-Screen-Widget NUR fuer .accessoryRectangular
+   (eigener "kind", erscheint als eigene Kachel in der Widget-Galerie) - der
+   Nutzer will zwei verschiedene breite Lock-Screen-Widgets zur Auswahl
+   nebeneinander platzieren koennen: das bestehende PrayerWidget zeigt alle
+   5 Gebete, dieses hier nur das naechste, dafuer mit grossem Namen. Nutzt
+   dieselbe Provider/PrayerEntry-Datenquelle wie PrayerWidget. */
+struct NextPrayerWidgetEntryView: View {
+    var entry: Provider.Entry
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 8) {
+            Text(entry.prayerName)
+                .font(.system(size: 20, weight: .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Spacer(minLength: 4)
+            VStack(alignment: .trailing, spacing: 2) {
+                Image(systemName: prayerIconName(for: entry.nextPrayerId))
+                    .font(.system(size: 13))
+                Text(entry.prayerDate, style: .time)
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .lineLimit(1)
+            }
+        }
+    }
+}
+
+struct NextPrayerWidget: Widget {
+    let kind: String = "NextPrayerWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: Provider()) { entry in
+            NextPrayerWidgetEntryView(entry: entry)
+                .containerBackground(.fill.tertiary, for: .widget)
+        }
+        .configurationDisplayName("Nächstes Gebet")
+        .description("Name des naechsten Gebets, gross, mit Icon und Uhrzeit.")
+        .supportedFamilies([.accessoryRectangular])
+    }
+}
+
 @main
 struct PrayerWidgetBundle: WidgetBundle {
     var body: some Widget {
         PrayerWidget()
+        NextPrayerWidget()
     }
 }
