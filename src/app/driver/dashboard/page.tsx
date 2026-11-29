@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { todayBerlin } from '@/lib/date';
 import { shareText, openWhatsAppChat } from '@/lib/share';
 import { watchPosition, clearWatch } from '@/lib/geolocation';
+import { Capacitor } from '@capacitor/core';
 
 const MAP_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
 const MOSQUE_LOCATION = { lat: 49.685590, lng: 8.593480 };
@@ -518,14 +519,25 @@ export default function DriverDashboard() {
                  const origin = `${startPoint?.lat},${startPoint?.lng}`;
                  const destination = `${MOSQUE_LOCATION.lat},${MOSQUE_LOCATION.lng}`;
                  const waypoints = passengers.map(p => `${p.pickup_lat},${p.pickup_lon}`).join('|');
-                 const url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&waypoints=${waypoints}&travelmode=driving`;
-                 // Direkt oeffnen statt ueber den Capacitor-In-App-Browser
-                 // (Browser.open): maps.google.com ist bei iOS/Android als
-                 // Universal Link fuer die jeweils installierte Karten-App
-                 // registriert - window.open loest das zuverlaessig direkt
-                 // aus, ohne den unnoetigen Zwischenschritt ueber ein
-                 // In-App-Browser-Fenster.
-                 window.open(url, '_blank');
+                 const webUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&waypoints=${waypoints}&travelmode=driving`;
+                 if (Capacitor.getPlatform() === 'ios') {
+                   // Universal Links (https://maps.google.com/...) werden von
+                   // iOS nicht zuverlaessig direkt an die Maps-App
+                   // weitergereicht, wenn sie aus einer FREMDEN App heraus per
+                   // UIApplication.open() geoeffnet werden (genau das macht
+                   // Capacitors WKWebView-Delegate fuer window.open) - iOS
+                   // zeigt dann zuerst Safari, das erst per Smart-Banner zur
+                   // App wechselt. Das offizielle comgooglemaps://-Schema
+                   // umgeht Universal Links komplett und oeffnet die
+                   // installierte App direkt, ganz ohne Zwischenschritt.
+                   window.location.href = `comgooglemaps://?saddr=${origin}&daddr=${destination}&waypoints=${waypoints}&directionsmode=driving`;
+                   // Unbekanntes URL-Schema (App nicht installiert) loest
+                   // weder Fehler noch sichtbare Reaktion aus - nach kurzer
+                   // Wartezeit auf die Web-Variante zurueckfallen.
+                   setTimeout(() => { window.open(webUrl, '_blank'); }, 500);
+                 } else {
+                   window.open(webUrl, '_blank');
+                 }
               }}
             >
               <Navigation className="mr-1.5" size={17} /> Navigation
