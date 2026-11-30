@@ -406,9 +406,13 @@ export default function HomePage() {
         <div className="relative z-10 flex flex-col items-center gap-5 w-full max-w-xs">
           <div className="splash-step-1 relative w-36 h-36 flex items-center justify-center">
             <div className="absolute inset-0 rounded-full animate-pulse-ring" style={{ background: 'var(--app-gold)' }} />
-            <div className="relative w-28 h-28 animate-float">
-              <Image src="/mark.png" alt="Ride2Salah" fill className="object-contain"
-                style={{ filter: 'drop-shadow(0 0 30px var(--app-gold-glow))' }} priority />
+            {/* Der Schatten-Filter sitzt bewusst auf diesem Wrapper statt
+                direkt auf dem <Image> - Chromium clippt sonst den unteren
+                Teil des Bildinhalts bei object-contain + drop-shadow
+                zusammen mit einer laufenden CSS-Animation (beobachteter
+                Rendering-Bug: die Pin-Spitze wurde abgeschnitten). */}
+            <div className="relative w-28 h-28 animate-float" style={{ filter: 'drop-shadow(0 0 30px var(--app-gold-glow))' }}>
+              <Image src="/mark.png" alt="Ride2Salah" fill className="object-contain" priority />
             </div>
           </div>
 
@@ -442,10 +446,12 @@ export default function HomePage() {
             </p>
           </div>
 
-          {/* Logo floating */}
-          <div className="stagger-2 animate-float relative w-36 h-36 mb-2">
-            <Image src="/icon.png" alt="Logo" fill className="object-contain"
-              style={{ filter: 'drop-shadow(0 0 28px var(--app-gold-glow))' }} priority />
+          {/* Logo floating - Schatten-Filter auf dem Wrapper, nicht auf dem
+              <Image> selbst (siehe Kommentar beim Ladescreen-Logo weiter
+              oben: Chromium clippt sonst Bildinhalt bei object-contain +
+              drop-shadow + laufender Animation). */}
+          <div className="stagger-2 animate-float relative w-36 h-36 mb-2" style={{ filter: 'drop-shadow(0 0 28px var(--app-gold-glow))' }}>
+            <Image src="/icon.png" alt="Logo" fill className="object-contain" priority />
           </div>
 
           {/* Brand name */}
