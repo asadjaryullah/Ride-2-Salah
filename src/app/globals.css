@@ -11,6 +11,14 @@
   padding-bottom: calc(88px + env(safe-area-inset-bottom));
 }
 
+/* Zusaetzliches Sicherheitspolster oben, seit viewport-fit=cover (siehe
+   layout.tsx) den WebView-Inhalt bis unter die Dynamic Island/Notch
+   ausdehnt - ohne das wuerde der Seiten-Header dort halb verdeckt
+   liegen, wo vorher (ohne cover) noch ein simples p-4/p-5 genuegte. */
+.pt-safe {
+  padding-top: calc(1rem + env(safe-area-inset-top));
+}
+
 /* Eine Kurve fuer alle Ein-/Ausblendungen statt des schwachen CSS-Standard-
    "ease-out" an mehreren Stellen verstreut - gleiche Kurve, die press-
    feedback schon nutzt, jetzt als wiederverwendbare Variable. */

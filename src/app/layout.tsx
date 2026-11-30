@@ -64,6 +64,12 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  // Ohne das rechnet iOS die Safe-Area (Dynamic Island/Notch, Home-
+  // Indicator) komplett ausserhalb des WebView-Inhalts - body's
+  // background-color deckt dann nur den Bereich darunter ab, und oben
+  // scheint der native (weisse) Standard-Hintergrund durch statt der
+  // App-Hintergrundfarbe.
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: dark)",  color: "#07070e" },
     { media: "(prefers-color-scheme: light)", color: "#f5f0e8" },
