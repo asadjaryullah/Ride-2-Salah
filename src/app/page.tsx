@@ -377,7 +377,7 @@ export default function HomePage() {
        (z.B. ausgeloggt), entfaellt die persoenliche Zeile einfach. */
     const firstName = profile?.full_name?.split(' ')[0];
     return (
-      <div className="flex flex-col items-center px-8 relative overflow-hidden"
+      <div className="flex flex-col items-center justify-center gap-8 px-8 relative overflow-hidden"
         style={{
           background: 'var(--app-bg)',
           height: '100vh',
@@ -400,10 +400,10 @@ export default function HomePage() {
           )}
         </div>
 
-        {/* Mitte: Logo/Puls + Markenname, nimmt den restlichen Raum ein statt
-            als Block zusammen mit allem anderen in der Bildschirmmitte zu
-            haengen - genau das liess oben/unten grosse leere Flaechen. */}
-        <div className="relative z-10 flex-1 flex flex-col items-center justify-center gap-5 w-full max-w-xs">
+        {/* Mitte: Logo/Puls + Markenname - als Teil desselben kompakten,
+            zentrierten Blocks statt per flex-1 ueber den ganzen Bildschirm
+            auseinandergezogen (das liess zu grosse Luecken entstehen). */}
+        <div className="relative z-10 flex flex-col items-center gap-5 w-full max-w-xs">
           <div className="splash-step-1 relative w-36 h-36 flex items-center justify-center">
             <div className="absolute inset-0 rounded-full animate-pulse-ring" style={{ background: 'var(--app-gold)' }} />
             <div className="relative w-28 h-28 animate-float">
