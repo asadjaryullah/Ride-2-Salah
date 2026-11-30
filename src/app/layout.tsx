@@ -115,8 +115,13 @@ export default function RootLayout({
           {/* Main */}
           <div className="flex-1 relative z-10">{children}</div>
 
-          {/* Toasts – offset above the bottom nav */}
-          <Toaster richColors position="bottom-center" offset={80} />
+          {/* Toasts – offset above the bottom nav. Gleicher Wert wie
+              .pb-nav-safe (globals.css), damit Toasts exakt so weit ueber
+              der Bottom-Bar sitzen wie der Seiteninhalt selbst - der
+              vorherige feste Wert (80px) reichte auf Geraeten mit groesserem
+              Home-Indicator-Sicherheitsabstand nicht aus, Toasts verschwanden
+              teilweise hinter der schwebenden Bar. */}
+          <Toaster richColors position="bottom-center" offset="calc(88px + env(safe-area-inset-bottom))" />
 
           {/* Bottom Navigation */}
           <BottomNav />

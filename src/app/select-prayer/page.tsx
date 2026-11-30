@@ -370,7 +370,11 @@ function SelectPrayerContent() {
       )}
 
       {!loading && (
-          <div className="fixed bottom-0 left-0 right-0 p-6 flex justify-center z-10" style={{ background: 'var(--app-surface2)', borderTop: '1px solid var(--app-border)', paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}>
+          /* z-50 statt z-10: der globale Footer (layout.tsx) steht spaeter
+             im DOM und hatte ebenfalls z-10 - bei gleichem z-index gewinnt
+             der Footer den Stapel und fing Taps ab, obwohl der Knopf
+             sichtbar blieb. */
+          <div className="fixed bottom-0 left-0 right-0 p-6 flex justify-center z-50" style={{ background: 'var(--app-surface2)', borderTop: '1px solid var(--app-border)', paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}>
             <Button className="w-full max-w-md h-12 text-lg rounded-xl shadow-lg" style={{ background: 'var(--app-text)', color: 'var(--app-bg)' }} disabled={!selectedId || creatingRide} onClick={handleNext}>
               {creatingRide ? <><Loader2 className="animate-spin mr-2"/> Starten...</> : role === 'driver' ? `Fahrt mit ${seats} Plätzen starten ➜` : 'Fahrer suchen ➜'}
             </Button>
