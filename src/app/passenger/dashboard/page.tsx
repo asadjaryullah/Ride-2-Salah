@@ -168,8 +168,9 @@ function PassengerDashboardContent() {
   return (
     <div className="min-h-screen flex flex-col relative" style={{ background: 'var(--app-bg)' }}>
 
-      {/* Zurück-Button */}
-      <div className="absolute top-4 left-4 z-50">
+      {/* Zurück-Button - top per env(safe-area-inset-top) statt fix, siehe
+          driver/dashboard/page.tsx fuer die Begruendung. */}
+      <div className="absolute left-4 z-50" style={{ top: 'calc(1rem + env(safe-area-inset-top))' }}>
         <Button
           size="icon"
           className="rounded-full shadow-md h-10 w-10"
