@@ -126,8 +126,18 @@ export default function RootLayout({
           {/* Bottom Navigation */}
           <BottomNav />
 
-          {/* Footer – sits in document flow above the fixed bottom nav */}
-          <footer className="relative z-10 py-6 text-center text-xs pb-28" style={{ color: 'var(--app-text3)', borderTop: '1px solid var(--app-border)' }}>
+          {/* Footer – sits in document flow above the fixed bottom nav.
+              z-[1] bewusst NIEDRIGER als der Haupt-Content-Wrapper oben
+              (z-10): der war vorher ebenfalls z-10, gleichstehend mit dem
+              Footer - weil der Footer SPAETER im DOM steht, gewann er bei
+              Gleichstand den Stapel ueber den GESAMTEN Content-Wrapper samt
+              allem darin (z.B. einen fixierten Knopf auf /select-prayer),
+              unabhaengig davon, wie hoch dessen EIGENER z-index gesetzt
+              wurde - ein Nachfahre kann den Stacking-Context seines
+              Vorfahren nie nach aussen hin ueberbieten. z-[1] reicht aus,
+              um ueber dem z:0-Deko-Hintergrund (.geo-pattern::before) zu
+              liegen, ohne mit dem Content-Wrapper zu konkurrieren. */}
+          <footer className="relative z-[1] py-6 text-center text-xs pb-28" style={{ color: 'var(--app-text3)', borderTop: '1px solid var(--app-border)' }}>
             <p className="mb-2 font-semibold" style={{ color: 'var(--app-text2)' }}>
               © {new Date().getFullYear()} Ride 2 Salah
             </p>
