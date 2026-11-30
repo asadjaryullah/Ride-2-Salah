@@ -26,7 +26,7 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'settings' | 'stats'>('settings');
-  // Nur zur Fehlersuche, ob die geteilte Sitzung/Zikr-Daten das Widget
+  // Nur zur Fehlersuche, ob die geteilten Zikr-Daten das Widget
   // erreichen - spaeter wieder entfernen, sobald das geklaert ist.
   const [widgetDebug, setWidgetDebug] = useState<any>(null);
   useEffect(() => {
@@ -126,7 +126,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <main className="min-h-screen flex flex-col items-center p-4 pb-nav-safe" style={{ background: 'var(--app-bg)' }}>
+    <main className="min-h-screen flex flex-col items-center p-4 pt-safe pb-nav-safe" style={{ background: 'var(--app-bg)' }}>
 
       {/* PROFIL-HEADER */}
       <div className="w-full max-w-sm flex flex-col items-center mb-6 mt-4">

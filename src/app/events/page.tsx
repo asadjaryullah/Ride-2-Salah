@@ -160,7 +160,7 @@ export default function EventsPage() {
   });
 
   return (
-    <main className="min-h-screen flex flex-col items-center p-4 pb-nav-safe" style={{ background: 'var(--app-bg)' }}>
+    <main className="min-h-screen flex flex-col items-center p-4 pt-safe pb-nav-safe" style={{ background: 'var(--app-bg)' }}>
       <div className="w-full max-w-md mb-6">
         <h1 className="text-xl font-bold" style={{ color: 'var(--app-text)' }}>Termine</h1>
       </div>

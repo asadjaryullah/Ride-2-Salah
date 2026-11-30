@@ -376,8 +376,11 @@ export default function DriverDashboard() {
   return (
     <div className="min-h-screen flex flex-col relative" style={{ background: 'var(--app-bg)' }}>
 
-      {/* Zurück-Button */}
-      <div className="absolute top-4 left-4 z-50">
+      {/* Zurück-Button - top per env(safe-area-inset-top) statt fix, da die
+          Karte darunter bewusst randlos bis unter die Dynamic Island geht
+          (seit viewport-fit=cover) und der Knopf sonst darunter sitzen
+          wuerde. */}
+      <div className="absolute left-4 z-50" style={{ top: 'calc(1rem + env(safe-area-inset-top))' }}>
         <Button
           size="icon"
           className="rounded-full shadow-md h-10 w-10"
