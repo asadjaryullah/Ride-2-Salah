@@ -387,10 +387,65 @@ struct NextPrayerWidget: Widget {
     }
 }
 
+/* Drittes, eigenstaendiges Home-Screen-Widget NUR fuer .systemMedium -
+   ergaenzt die bestehenden Widgets (ersetzt keins), eigene Galerie-
+   Kachel. Zeigt alle 5 Gebetszeiten nebeneinander (gleicher Aufbau wie
+   die Lock-Screen-Variante in PrayerWidgetEntryView/.accessoryRectangular,
+   nur groesser/farbig statt monochrom, da Home-Screen-Widgets nicht auf
+   Monochrom beschraenkt sind). Nutzt dieselbe Provider/PrayerEntry-
+   Datenquelle wie die anderen Widgets. */
+struct AllPrayersWidgetEntryView: View {
+    var entry: Provider.Entry
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(entry.allPrayers, id: \.id) { slot in
+                let isNext = slot.id == entry.nextPrayerId
+                VStack(spacing: 4) {
+                    Image(systemName: prayerIconName(for: slot.id))
+                        .font(.system(size: 17))
+                        .foregroundStyle(isNext ? brandEmerald : brandGold)
+                    Text(slot.name.prefix(3))
+                        .font(.system(size: 10, weight: .semibold))
+                        .textCase(.uppercase)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    Text(slot.time)
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, isNext ? 6 : 0)
+                .background(
+                    isNext ? brandEmerald.opacity(0.12) : Color.clear,
+                    in: RoundedRectangle(cornerRadius: 10)
+                )
+            }
+        }
+        .padding()
+    }
+}
+
+struct AllPrayersWidget: Widget {
+    let kind: String = "AllPrayersWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: Provider()) { entry in
+            AllPrayersWidgetEntryView(entry: entry)
+                .containerBackground(.fill.tertiary, for: .widget)
+        }
+        .configurationDisplayName("Alle Gebetszeiten")
+        .description("Alle 5 Gebetszeiten des Tages auf einen Blick.")
+        .supportedFamilies([.systemMedium])
+    }
+}
+
 @main
 struct PrayerWidgetBundle: WidgetBundle {
     var body: some Widget {
         PrayerWidget()
         NextPrayerWidget()
+        AllPrayersWidget()
     }
 }
