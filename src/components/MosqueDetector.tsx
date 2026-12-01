@@ -84,18 +84,28 @@ export default function MosqueDetector() {
       // Wenn noch NICHTS da ist -> Eintragen!
       if (!existingVisit && !existingRide) {
 
-        // upsert verhindert Race-Condition bei Doppelklick
-        await supabase.from('mosque_visits').upsert({
+        // upsert verhindert Race-Condition bei Doppelklick - setzt einen
+        // passenden UNIQUE-Constraint auf (user_id, prayer_name, visit_date)
+        // voraus. Fehlte der (wie laengere Zeit unbemerkt der Fall), lehnt
+        // Postgres das mit 400 ab, OHNE dass vorher geprueft wird - darum
+        // hier den Fehler tatsaechlich auswerten statt ihn stillschweigend
+        // zu verschlucken.
+        const { error } = await supabase.from('mosque_visits').upsert({
           user_id: user.id,
           prayer_name: activePrayer.name,
           visit_date: today
         }, { onConflict: 'user_id,prayer_name,visit_date', ignoreDuplicates: true });
 
+        if (error) {
+          console.error('❌ mosque_visits upsert fehlgeschlagen:', error.message);
+          return;
+        }
+
         // Benachrichtigen & Weiterleiten
         if (Notification.permission === 'granted') {
           new Notification("Willkommen in der Moschee!", { body: `${activePrayer.name} wurde in deine Statistik eingetragen.` });
         }
-        
+
         // Zur Checkliste leiten
         router.push('/arrival');
       }
