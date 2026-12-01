@@ -29,7 +29,11 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Ride 2 Salah braucht deinen Standort, damit Fahrer und Mitfahrer sich zum Gebet finden können.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Ride 2 Salah braucht deinen Standort, damit Fahrer und Mitfahrer sich zum Gebet finden können.</string>
+	<string>Ride 2 Salah kann deine Ankunft an der Moschee automatisch erkennen und in deiner Statistik erfassen - auch wenn die App geschlossen ist.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

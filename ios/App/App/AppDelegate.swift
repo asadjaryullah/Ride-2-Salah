@@ -7,7 +7,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // Bei JEDEM Start aufrufen, nicht nur wenn die App vom Nutzer
+        // geoeffnet wird: iOS kann die App fuer ein Regions-Ereignis
+        // (Geofencing) im Hintergrund neu starten - der CLLocationManager-
+        // Delegate muss dann sofort wieder gesetzt sein, bevor
+        // didEnterRegion feuert (siehe MosqueGeofencePlugin.swift).
+        MosqueGeofenceManager.shared.resumeIfEnabled()
         return true
     }
 
