@@ -13,6 +13,7 @@ import {
 import { toast } from "sonner";
 
 import LocationSettings from '@/components/LocationSettings';
+import MosqueGeofenceSettings from '@/components/MosqueGeofenceSettings';
 import { openWhatsAppChat } from '@/lib/share';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
@@ -261,6 +262,15 @@ export default function ProfilePage() {
                 <h3 className="text-sm font-bold mb-1" style={{ color: 'var(--app-text)' }}>GPS / Standort</h3>
                 <p className="text-xs mb-3" style={{ color: 'var(--app-text2)' }}>Wird benötigt, damit Fahrer und Mitfahrer sich finden.</p>
                 <LocationSettings />
+              </div>
+
+              {/* ANKUNFTSERKENNUNG (iOS-Geofencing) */}
+              <div>
+                <h3 className="text-sm font-bold mb-1" style={{ color: 'var(--app-text)' }}>Automatische Ankunftserkennung</h3>
+                <p className="text-xs mb-3" style={{ color: 'var(--app-text2)' }}>
+                  Erfasst deinen Besuch in der Moschee automatisch in der Statistik - auch wenn die App geschlossen ist.
+                </p>
+                <MosqueGeofenceSettings />
               </div>
 
               {/* KALENDER */}
