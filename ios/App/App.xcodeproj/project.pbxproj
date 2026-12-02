@@ -22,6 +22,7 @@
 		47575024CBFA30388B038EA8 /* NativeBottomBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA7AE501062DA72E8B18D462 /* NativeBottomBarView.swift */; };
 		0D525FE88D436AB991342117 /* NativeBottomBarPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3941B030B9128A50005DEFF /* NativeBottomBarPlugin.swift */; };
 		617887C4C6D54A047D4FE690 /* MosqueGeofencePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40E369A6D04D296B0B8459D7 /* MosqueGeofencePlugin.swift */; };
+		85E25D390617ACCF8DF382BA /* AppleSignInPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5853B03787E7D0A916B5F40 /* AppleSignInPlugin.swift */; };
 		B1C2D3E4F5061728394A5B6C /* WidgetSyncPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E4F6081A2C3E4F5061728A /* WidgetSyncPlugin.swift */; };
 		E5F60718293A4B5C6D7E8F90 /* SharedSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D4E5F60718293A4B5C6D7E /* SharedSession.swift */; };
 		F60718293A4B5C6D7E8F9021 /* SharedSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D4E5F60718293A4B5C6D7E /* SharedSession.swift */; };
@@ -72,6 +73,7 @@
 		DA7AE501062DA72E8B18D462 /* NativeBottomBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeBottomBarView.swift; sourceTree = "<group>"; };
 		E3941B030B9128A50005DEFF /* NativeBottomBarPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeBottomBarPlugin.swift; sourceTree = "<group>"; };
 		40E369A6D04D296B0B8459D7 /* MosqueGeofencePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MosqueGeofencePlugin.swift; sourceTree = "<group>"; };
+		C5853B03787E7D0A916B5F40 /* AppleSignInPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleSignInPlugin.swift; sourceTree = "<group>"; };
 		D2E4F6081A2C3E4F5061728A /* WidgetSyncPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSyncPlugin.swift; sourceTree = "<group>"; };
 		C3D4E5F60718293A4B5C6D7E /* SharedSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedSession.swift; sourceTree = "<group>"; };
 		55B883B8374E355D9C41602C /* PrayerWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PrayerWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -157,6 +159,7 @@
 				E3941B030B9128A50005DEFF /* NativeBottomBarPlugin.swift */,
 				D2E4F6081A2C3E4F5061728A /* WidgetSyncPlugin.swift */,
 				40E369A6D04D296B0B8459D7 /* MosqueGeofencePlugin.swift */,
+				C5853B03787E7D0A916B5F40 /* AppleSignInPlugin.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -282,6 +285,7 @@
 				0D525FE88D436AB991342117 /* NativeBottomBarPlugin.swift in Sources */,
 				B1C2D3E4F5061728394A5B6C /* WidgetSyncPlugin.swift in Sources */,
 					617887C4C6D54A047D4FE690 /* MosqueGeofencePlugin.swift in Sources */,
+					85E25D390617ACCF8DF382BA /* AppleSignInPlugin.swift in Sources */,
 				E5F60718293A4B5C6D7E8F90 /* SharedSession.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
