@@ -7,6 +7,7 @@ import { Loader2, Mail, User, Phone, BadgeInfo } from "lucide-react";
 import { toast } from "sonner";
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
+import { AppleSignIn } from '@/lib/apple-signin';
 
 export default function LoginPage() {
   const router = useTransitionRouter();
@@ -52,6 +53,27 @@ export default function LoginPage() {
       },
     });
     if (error) toast.error("Google Login fehlgeschlagen: " + error.message);
+  };
+
+  /* Natives "Sign in with Apple" (AppleSignInPlugin.swift) statt eines
+     Browser-Umwegs wie bei Google - laeuft komplett innerhalb der App,
+     kein Redirect/Callback noetig. App-Store-Pflicht (Richtlinie 4.8):
+     wer einen Drittanbieter-Login (Google) anbietet, muss auch Sign in
+     with Apple mit gleichwertigem Datenschutz anbieten. */
+  const handleAppleLogin = async () => {
+    try {
+      const { identityToken, nonce } = await AppleSignIn.signIn();
+      const { error } = await supabase.auth.signInWithIdToken({
+        provider: 'apple',
+        token: identityToken,
+        nonce,
+      });
+      if (error) throw error;
+      router.push('/');
+    } catch (err: any) {
+      if (err?.message === 'cancelled') return; // Nutzer hat selbst abgebrochen
+      toast.error("Apple Login fehlgeschlagen: " + (err?.message || 'Unbekannter Fehler'));
+    }
   };
 
   const handleSendCode = async (e: React.FormEvent) => {
@@ -149,6 +171,22 @@ export default function LoginPage() {
 
             {step === 'input' && (
               <>
+                {/* Nur auf iOS: der native Plugin-Aufruf schlaegt auf
+                    Android/Web ohnehin fehl, Apple's eigener Button-Stil
+                    (schwarz, abgerundet) steht bewusst ueber Google, wie
+                    von Apples Gestaltungsrichtlinien fuer Sign in with
+                    Apple nahegelegt. */}
+                {Capacitor.getPlatform() === 'ios' && (
+                  <button onClick={handleAppleLogin}
+                    className="w-full flex items-center justify-center gap-2.5 text-sm font-semibold rounded-2xl py-3.5 mb-3 hover:opacity-80 transition-opacity"
+                    style={{ background: '#000', color: '#fff' }}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M16.365 1.43c0 1.14-.47 2.1-1.26 2.85-.86.81-1.87 1.26-2.86 1.19-.14-1.1.44-2.26 1.17-2.98.78-.78 1.95-1.36 2.95-1.36zm3.67 15.21c-.29.68-.63 1.3-1.03 1.89-.56.82-1.02 1.39-1.37 1.71-.54.52-1.12.79-1.74.8-.45 0-.99-.13-1.62-.4-.63-.26-1.21-.39-1.73-.39-.55 0-1.15.13-1.79.39-.65.27-1.17.41-1.56.42-.59.02-1.19-.26-1.78-.84-.37-.35-.86-.94-1.46-1.79-.65-.9-1.18-1.95-1.6-3.15-.45-1.3-.68-2.57-.68-3.8 0-1.4.3-2.62.9-3.65.48-.82 1.11-1.47 1.91-1.95.8-.48 1.66-.72 2.59-.74.47 0 1.08.15 1.84.43.76.29 1.25.43 1.46.43.16 0 .7-.17 1.6-.5.85-.31 1.57-.44 2.17-.39 1.6.13 2.81.76 3.61 1.9-1.44.87-2.15 2.08-2.14 3.65.01 1.22.46 2.23 1.34 3.03.4.37.84.66 1.33.87-.11.3-.22.59-.34.87z"/>
+                    </svg>
+                    Weiter mit Apple
+                  </button>
+                )}
+
                 <button onClick={handleGoogleLogin}
                   className="w-full flex items-center justify-center gap-2.5 text-sm font-semibold rounded-2xl py-3.5 mb-5 hover:opacity-80 transition-opacity"
                   style={{ background: 'var(--app-surface1)', border: '1px solid var(--app-border)', color: 'var(--app-text)' }}>
