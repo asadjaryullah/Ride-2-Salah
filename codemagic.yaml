@@ -26,9 +26,17 @@ workflows:
           agvtool new-version -all "$BUILD_NUMBER"
       - name: Build ipa for distribution
         script: |
+          set +e
           xcode-project build-ipa \
             --project "$XCODE_PROJECT" \
             --scheme "$XCODE_SCHEME"
+          exit_code=$?
+          if [ $exit_code -ne 0 ]; then
+            echo "----- Raw xcodebuild log (Grund des Fehlschlags) -----"
+            cat /tmp/xcodebuild_logs/*.log 2>/dev/null || echo "Keine xcodebuild-Logdatei unter /tmp/xcodebuild_logs/ gefunden."
+            echo "----- Ende Raw xcodebuild log -----"
+          fi
+          exit $exit_code
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
