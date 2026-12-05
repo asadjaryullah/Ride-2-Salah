@@ -14,6 +14,8 @@ struct RideActivityAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
         var statusText: String
         var etaMinutes: Int
+        // 0...1 - Anteil der Strecke Start->Moschee, der schon zurueckgelegt ist.
+        var progress: Double
         // Nur fuer die Fahrer-Rolle gefuellt (Anzahl aktuell zugesagter Mitfahrer).
         var passengerCount: Int?
     }

@@ -39,6 +39,7 @@ public class RideLiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
         let rideId = call.getString("rideId") ?? ""
         let statusText = call.getString("statusText") ?? ""
         let etaMinutes = call.getInt("etaMinutes") ?? 0
+        let progress = call.getDouble("progress") ?? 0
         let passengerCount = call.getInt("passengerCount")
 
         // Falls von einer vorherigen Fahrt noch eine Activity offen war (z.B.
@@ -53,6 +54,7 @@ public class RideLiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
         let state = RideActivityAttributes.ContentState(
             statusText: statusText,
             etaMinutes: etaMinutes,
+            progress: progress,
             passengerCount: passengerCount
         )
 
@@ -76,10 +78,12 @@ public class RideLiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
 
         let statusText = call.getString("statusText") ?? ""
         let etaMinutes = call.getInt("etaMinutes") ?? 0
+        let progress = call.getDouble("progress") ?? 0
         let passengerCount = call.getInt("passengerCount")
         let state = RideActivityAttributes.ContentState(
             statusText: statusText,
             etaMinutes: etaMinutes,
+            progress: progress,
             passengerCount: passengerCount
         )
 
