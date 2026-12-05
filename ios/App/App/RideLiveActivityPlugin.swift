@@ -39,7 +39,7 @@ public class RideLiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
         let rideId = call.getString("rideId") ?? ""
         let statusText = call.getString("statusText") ?? ""
         let etaMinutes = call.getInt("etaMinutes") ?? 0
-        let progress = call.getDouble("progress") ?? 0
+        let stage = call.getInt("stage") ?? 0
         let passengerCount = call.getInt("passengerCount")
 
         // Falls von einer vorherigen Fahrt noch eine Activity offen war (z.B.
@@ -54,7 +54,7 @@ public class RideLiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
         let state = RideActivityAttributes.ContentState(
             statusText: statusText,
             etaMinutes: etaMinutes,
-            progress: progress,
+            stage: stage,
             passengerCount: passengerCount
         )
 
@@ -78,12 +78,12 @@ public class RideLiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
 
         let statusText = call.getString("statusText") ?? ""
         let etaMinutes = call.getInt("etaMinutes") ?? 0
-        let progress = call.getDouble("progress") ?? 0
+        let stage = call.getInt("stage") ?? 1
         let passengerCount = call.getInt("passengerCount")
         let state = RideActivityAttributes.ContentState(
             statusText: statusText,
             etaMinutes: etaMinutes,
-            progress: progress,
+            stage: stage,
             passengerCount: passengerCount
         )
 
@@ -99,8 +99,23 @@ public class RideLiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         currentActivity = nil
+
+        // Optionaler finaler Zustand (z.B. "Angekommen" mit Stage 2) - zeigt
+        // ihn kurz an (dismissalPolicy .default laesst das System das kurz
+        // sichtbar lassen), statt die Activity sofort kommentarlos verschwinden
+        // zu lassen. Ohne Angabe: sofortiges Ausblenden wie bisher.
+        let finalStatusText = call.getString("statusText")
+        let finalContent: ActivityContent<RideActivityAttributes.ContentState>? = finalStatusText.map { statusText in
+            .init(state: .init(
+                statusText: statusText,
+                etaMinutes: call.getInt("etaMinutes") ?? 0,
+                stage: call.getInt("stage") ?? 2,
+                passengerCount: call.getInt("passengerCount")
+            ), staleDate: nil)
+        }
+
         Task {
-            await activity.end(nil, dismissalPolicy: .immediate)
+            await activity.end(finalContent, dismissalPolicy: finalContent != nil ? .default : .immediate)
         }
         call.resolve()
     }

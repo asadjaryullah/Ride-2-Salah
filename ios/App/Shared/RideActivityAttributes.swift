@@ -14,8 +14,10 @@ struct RideActivityAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
         var statusText: String
         var etaMinutes: Int
-        // 0...1 - Anteil der Strecke Start->Moschee, der schon zurueckgelegt ist.
-        var progress: Double
+        // 0 = Gestartet, 1 = Unterwegs, 2 = Angekommen - diskrete Status-
+        // Schritte statt eines durchgehenden Fortschrittsbalkens (Uber-/
+        // Lieferando-Stil, von Nutzer ausdruecklich so gewuenscht).
+        var stage: Int
         // Nur fuer die Fahrer-Rolle gefuellt (Anzahl aktuell zugesagter Mitfahrer).
         var passengerCount: Int?
     }
