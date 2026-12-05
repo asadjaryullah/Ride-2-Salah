@@ -128,39 +128,51 @@ export default function TodayCard(p: Props) {
           </p>
         </div>
 
-        {/* Gebetszeiten — antippbar, um für ein anderes Gebet zu planen */}
+        {/* Gebetszeiten — antippbar, um für ein anderes Gebet zu planen.
+            Verbundene Punkte-Schiene statt einzelner Pillen: Ring = naechstes
+            Gebet, gefuellter Punkt = gerade ausgewaehlt - zeigt auf einen
+            Blick, wo im Tagesablauf man gerade steht (gleiches Prinzip wie
+            eine Kapitel-Fortschrittsanzeige, nur fuer den Gebetstag). */}
         {p.allPrayers.length > 0 && (
-          <div className="mt-4 pt-3 flex gap-1" style={{ borderTop: '1px solid var(--app-border)' }}>
-            {p.allPrayers.map((pr) => {
-              const active = pr.id === shown.id;
-              const isTheNext = !!p.nextPrayer && pr.id === p.nextPrayer.id;
-              return (
-                <button
-                  key={pr.id}
-                  onClick={() => p.onSelectPrayer(pr)}
-                  aria-pressed={active}
-                  aria-label={`${pr.name} um ${pr.time} Uhr auswählen`}
-                  className="flex-1 min-w-0 flex flex-col items-center gap-0.5 py-1.5 rounded-lg relative active:scale-[0.94] transition-transform"
-                  style={{
-                    touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
-                    background: active ? 'var(--app-gold-dim)' : 'transparent',
-                    border: `1px solid ${active ? 'var(--app-gold)' : 'transparent'}`,
-                  }}>
-                  {isTheNext && !active && (
-                    <span className="absolute top-1 right-1 w-1 h-1 rounded-full"
-                      style={{ background: 'var(--app-gold)' }} />
-                  )}
-                  <span className="text-[9px] font-bold uppercase tracking-wide truncate max-w-full px-0.5"
-                    style={{ color: active ? 'var(--app-gold)' : 'var(--app-text3)' }}>
-                    {pr.name}
-                  </span>
-                  <span className="font-mono-app text-[11px] font-bold tabular-nums"
-                    style={{ color: active ? 'var(--app-gold)' : 'var(--app-text2)' }}>
-                    {pr.time}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="mt-4 pt-3" style={{ borderTop: '1px solid var(--app-border)' }}>
+            <div className="flex gap-1 relative">
+              <div className="absolute left-[10%] right-[10%] h-px pointer-events-none" style={{ top: 9.5, background: 'var(--app-border)' }} />
+              {p.allPrayers.map((pr) => {
+                const active = pr.id === shown.id;
+                const isTheNext = !!p.nextPrayer && pr.id === p.nextPrayer.id;
+                return (
+                  <button
+                    key={pr.id}
+                    onClick={() => p.onSelectPrayer(pr)}
+                    aria-pressed={active}
+                    aria-label={`${pr.name} um ${pr.time} Uhr auswählen`}
+                    className="flex-1 min-w-0 flex flex-col items-center gap-1 py-1 rounded-lg relative active:scale-[0.94]"
+                    style={{
+                      touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
+                      transition: 'transform 150ms ease-out',
+                    }}>
+                    <span
+                      className="rounded-full shrink-0"
+                      style={{
+                        width: 11, height: 11,
+                        background: active ? 'var(--app-gold)' : 'var(--app-surface1)',
+                        border: `2px solid ${active || isTheNext ? 'var(--app-gold)' : 'var(--app-border)'}`,
+                        transform: active ? 'scale(1.15)' : 'scale(1)',
+                        transition: 'transform 200ms ease-out, background-color 200ms ease-out, border-color 200ms ease-out',
+                      }}
+                    />
+                    <span className="text-[9px] font-bold uppercase tracking-wide truncate max-w-full px-0.5"
+                      style={{ color: active ? 'var(--app-gold)' : 'var(--app-text3)' }}>
+                      {pr.name}
+                    </span>
+                    <span className="font-mono-app text-[11px] font-bold tabular-nums"
+                      style={{ color: active ? 'var(--app-gold)' : 'var(--app-text2)' }}>
+                      {pr.time}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 

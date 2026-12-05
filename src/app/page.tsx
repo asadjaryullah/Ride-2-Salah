@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useTransitionRouter } from 'next-view-transitions';
 import { supabase } from '@/lib/supabase';
-import { Loader2, AlertTriangle, ArrowRight, Calendar, Settings, Bell, GraduationCap, BookOpen } from "lucide-react";
+import { Loader2, AlertTriangle, ArrowRight, Calendar, Settings, Bell, GraduationCap, BookOpen, Compass, ChevronRight } from "lucide-react";
 import { LESSON_KIND_LABEL, formatLessonDate, loadLessonProgress } from '@/lib/lessons';
 import ZikrWidget from '@/components/ZikrWidget';
 import TodayCard from '@/components/TodayCard';
@@ -784,6 +784,25 @@ export default function HomePage() {
             <p className="font-extrabold text-[13px] leading-snug" style={{ color: 'var(--app-gold)' }}>Namaz mit Übersetzung</p>
             <p className="text-[10px] mt-0.5" style={{ color: 'var(--app-text2)' }}>Wort für Wort lernen</p>
           </div>
+        </div>
+
+        {/* Qibla-Richtung - eigene Zeile ueber beide Spalten, weil es ein
+            Werkzeug ist (Kompass), kein "Inhalt zum Stoebern" wie die
+            beiden Kacheln daneben - deshalb bewusst anders aufgebaut. */}
+        <div
+          onClick={() => router.push('/qibla')}
+          className="app-card col-span-2 p-4 flex items-center gap-3 cursor-pointer active:opacity-80 transition-opacity"
+          style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
+        >
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+            style={{ background: 'var(--app-emerald-dim)', border: '1px solid var(--app-emerald)' }}>
+            <Compass size={20} style={{ color: 'var(--app-emerald)' }} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="font-extrabold text-[13px] leading-snug" style={{ color: 'var(--app-text)' }}>Qibla-Richtung</p>
+            <p className="text-[10px] mt-0.5" style={{ color: 'var(--app-text3)' }}>Kompass zur Kaaba</p>
+          </div>
+          <ChevronRight size={18} style={{ color: 'var(--app-text3)' }} />
         </div>
       </div>
 
