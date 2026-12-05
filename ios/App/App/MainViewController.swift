@@ -38,5 +38,11 @@ class MainViewController: CAPBridgeViewController {
 
         bridge?.registerPluginInstance(AppSettingsPlugin())
         bridge?.registerPluginInstance(WidgetSyncPlugin())
+        // Gleiche Luecke wie oben beschrieben - fehlten hier bisher, obwohl
+        // sie kompiliert und verlinkt waren: "plugin is not implemented on
+        // ios" beim Aufruf aus JS, obwohl der native Code korrekt war.
+        bridge?.registerPluginInstance(MosqueGeofencePlugin())
+        bridge?.registerPluginInstance(AppleSignInPlugin())
+        bridge?.registerPluginInstance(RideLiveActivityPlugin())
     }
 }
