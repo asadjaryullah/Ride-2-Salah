@@ -57,7 +57,7 @@ private struct JourneyProgressBar: View {
     }
 }
 
-@available(iOS 16.1, *)
+@available(iOS 16.2, *)
 struct RideLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RideActivityAttributes.self) { context in

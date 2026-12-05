@@ -5,11 +5,11 @@ import ActivityKit
    aktualisiert/beendet ueber RideLiveActivityPlugin.swift) UND der
    Widget-Extension (zeichnet sie ueber RideLiveActivity.swift) genutzt.
 
-   @available noetig, weil ActivityAttributes selbst erst ab iOS 16.1
+   @available noetig, weil ActivityAttributes selbst erst ab iOS 16.2
    existiert - das Deployment-Target der App bleibt 15.0, Live Activities
    sind nur ein optionaler Zusatz auf neueren Geraeten (siehe Plugin fuer
    die Verfuegbarkeits-Pruefung zur Laufzeit). */
-@available(iOS 16.1, *)
+@available(iOS 16.2, *)
 struct RideActivityAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
         var statusText: String

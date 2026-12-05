@@ -9,7 +9,7 @@ import ActivityKit
    zu ActivityKit.
 
    currentActivity ist bewusst "Any?" statt "Activity<RideActivityAttributes>?":
-   Activity<T> existiert erst ab iOS 16.1, eine gespeicherte Eigenschaft
+   Activity<T> existiert erst ab iOS 16.2, eine gespeicherte Eigenschaft
    dieses Typs wuerde das Deployment-Target der ganzen Klasse hochziehen.
    Der Cast zurueck passiert jeweils nur innerhalb eines "#available"-Blocks. */
 @objc(RideLiveActivityPlugin)
@@ -25,7 +25,7 @@ public class RideLiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
     private var currentActivity: Any?
 
     @objc func start(_ call: CAPPluginCall) {
-        guard #available(iOS 16.1, *) else {
+        guard #available(iOS 16.2, *) else {
             call.resolve(["started": false, "reason": "unsupported"])
             return
         }
@@ -71,7 +71,7 @@ public class RideLiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func update(_ call: CAPPluginCall) {
-        guard #available(iOS 16.1, *), let activity = currentActivity as? Activity<RideActivityAttributes> else {
+        guard #available(iOS 16.2, *), let activity = currentActivity as? Activity<RideActivityAttributes> else {
             call.resolve()
             return
         }
@@ -94,7 +94,7 @@ public class RideLiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func end(_ call: CAPPluginCall) {
-        guard #available(iOS 16.1, *), let activity = currentActivity as? Activity<RideActivityAttributes> else {
+        guard #available(iOS 16.2, *), let activity = currentActivity as? Activity<RideActivityAttributes> else {
             call.resolve()
             return
         }
