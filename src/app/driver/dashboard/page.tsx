@@ -12,6 +12,14 @@ import { todayBerlin } from '@/lib/date';
 import { shareText, openWhatsAppChat } from '@/lib/share';
 import { watchPosition, clearWatch } from '@/lib/geolocation';
 import { Capacitor } from '@capacitor/core';
+import { RideLiveActivity } from '@/lib/ride-live-activity';
+
+// Grobe ETA-Schaetzung ohne zusaetzlichen Directions-API-Aufruf: ca. 30 km/h
+// Durchschnittsgeschwindigkeit im Ort angenommen (500m/Minute) - reicht fuer
+// die Dynamic-Island-Anzeige, muss keine exakte Routen-Zeit sein.
+function estimateEtaMinutes(distanceMeters: number) {
+  return Math.max(0, Math.round(distanceMeters / 500));
+}
 
 const MAP_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
 const MOSQUE_LOCATION = { lat: 49.685590, lng: 8.593480 };
@@ -85,6 +93,8 @@ export default function DriverDashboard() {
 
   const rideEndedRef = useRef(false);
   const gpsErrorShownRef = useRef(false);
+  const liveActivityStartedRef = useRef(false);
+  const lastLiveActivityUpdateRef = useRef(0);
 
   // Refs für Notification-Logik
   const previousCountRef = useRef(0);
@@ -204,6 +214,7 @@ export default function DriverDashboard() {
         body: JSON.stringify({ ride_id: rideId }),
       });
       if (!res.ok) throw new Error((await res.json()).error || 'Fehler');
+      RideLiveActivity.end().catch(() => {});
       router.push('/arrival');
     } catch (err: any) {
       toast.error("Fehler: " + err.message);
@@ -252,6 +263,7 @@ export default function DriverDashboard() {
     await supabase.from('bookings').delete().eq('ride_id', rideId);
     const { error } = await supabase.from('rides').delete().eq('id', rideId);
     if (!error) {
+      RideLiveActivity.end().catch(() => {});
       router.push('/');
     } else {
       toast.error("Fehler beim Stornieren: " + error.message);
@@ -286,6 +298,31 @@ export default function DriverDashboard() {
         const distance = getDistanceInMeters(lat, lng, MOSQUE_LOCATION.lat, MOSQUE_LOCATION.lng);
         if (distance < 150) {
           handleEndRide(true);
+        }
+
+        // Dynamic Island / Sperrbildschirm - hoechstens alle 8s aktualisieren,
+        // nicht bei jedem (deutlich haeufigeren) GPS-Takt.
+        const now = Date.now();
+        if (now - lastLiveActivityUpdateRef.current > 8000) {
+          lastLiveActivityUpdateRef.current = now;
+          const etaMinutes = estimateEtaMinutes(distance);
+          const statusText = distance < 150 ? 'Angekommen' : 'Fahrt läuft';
+          if (!liveActivityStartedRef.current) {
+            liveActivityStartedRef.current = true;
+            RideLiveActivity.start({
+              role: 'driver',
+              prayerName: ridePrayerName || 'Gebet',
+              statusText,
+              etaMinutes,
+              passengerCount: passengersRef.current.length,
+            }).catch(() => {});
+          } else {
+            RideLiveActivity.update({
+              statusText,
+              etaMinutes,
+              passengerCount: passengersRef.current.length,
+            }).catch(() => {});
+          }
         }
 
         // Proximity push: 500 m zur Abholstelle → einmalige Benachrichtigung pro Passagier

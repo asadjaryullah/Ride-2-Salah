@@ -10,9 +10,28 @@ import { CheckCircle2, Phone, XCircle, Loader2, MessageCircle, ArrowLeft } from 
 import { toast } from "sonner";
 import { openWhatsAppChat } from '@/lib/share';
 import { watchPosition, clearWatch } from '@/lib/geolocation';
+import { RideLiveActivity } from '@/lib/ride-live-activity';
 
 const MAP_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
 const MOSQUE_LOCATION = { lat: 49.685590, lng: 8.593480 };
+
+function getDistanceInMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 6371e3;
+  const φ1 = lat1 * Math.PI/180;
+  const φ2 = lat2 * Math.PI/180;
+  const Δφ = (lat2-lat1) * Math.PI/180;
+  const Δλ = (lon2-lon1) * Math.PI/180;
+  const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+            Math.cos(φ1) * Math.cos(φ2) *
+            Math.sin(Δλ/2) * Math.sin(Δλ/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
+
+// Gleiche grobe Schaetzung wie driver/dashboard/page.tsx (500m/Minute, ~30 km/h).
+function estimateEtaMinutes(distanceMeters: number) {
+  return Math.max(0, Math.round(distanceMeters / 500));
+}
 
 function Directions({ startPoint }: { startPoint: {lat: number, lng: number} | null }) {
   const map = useMap();
@@ -51,6 +70,7 @@ function PassengerDashboardContent() {
   const [loading, setLoading] = useState(true);
   const [myPos, setMyPos] = useState<{lat: number, lng: number} | null>(null);
   const gpsErrorShownRef = useRef(false);
+  const liveActivityStartedRef = useRef(false);
 
   useEffect(() => {
     if (!rideId) return;
@@ -62,7 +82,45 @@ function PassengerDashboardContent() {
         .eq('id', rideId)
         .single();
 
-      if (data) setRide(data);
+      if (data) {
+        setRide(data);
+
+        // Dynamic Island / Sperrbildschirm - nur solange die Fahrt wirklich
+        // laeuft (gleiche Bedingung wie die Live-Karte weiter unten).
+        if (data.status === 'active') {
+          const carPos = {
+            lat: data.current_lat ?? data.start_lat,
+            lng: data.current_lon ?? data.start_lon,
+          };
+          const distance = getDistanceInMeters(carPos.lat, carPos.lng, MOSQUE_LOCATION.lat, MOSQUE_LOCATION.lng);
+          const etaMinutes = estimateEtaMinutes(distance);
+          const prayerName = data.prayer_id
+            ? data.prayer_id.charAt(0).toUpperCase() + data.prayer_id.slice(1)
+            : 'Gebet';
+
+          if (!liveActivityStartedRef.current) {
+            liveActivityStartedRef.current = true;
+            RideLiveActivity.start({
+              role: 'passenger',
+              prayerName,
+              statusText: 'Fahrer ist unterwegs',
+              etaMinutes,
+            }).catch(() => {});
+          } else {
+            RideLiveActivity.update({
+              statusText: 'Fahrer ist unterwegs',
+              etaMinutes,
+            }).catch(() => {});
+          }
+        } else if (liveActivityStartedRef.current) {
+          liveActivityStartedRef.current = false;
+          RideLiveActivity.end().catch(() => {});
+        }
+      } else if (liveActivityStartedRef.current) {
+        // Fahrt wurde geloescht/storniert, waehrend wir sie verfolgt haben.
+        liveActivityStartedRef.current = false;
+        RideLiveActivity.end().catch(() => {});
+      }
       setLoading(false);
     };
 

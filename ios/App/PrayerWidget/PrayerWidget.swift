@@ -447,5 +447,8 @@ struct PrayerWidgetBundle: WidgetBundle {
         PrayerWidget()
         NextPrayerWidget()
         AllPrayersWidget()
+        if #available(iOS 16.1, *) {
+            RideLiveActivity()
+        }
     }
 }
