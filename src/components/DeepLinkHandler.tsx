@@ -17,6 +17,9 @@ import { supabase } from '@/lib/supabase';
  *   verlässt die App nie und braucht das nicht.
  * - .../fahrt: vom "Fahrt anbieten"-Knopf im Lock-Screen/Home-Screen-
  *   Widget (PrayerWidget.swift) - oeffnet einfach die /fahrt-Seite.
+ * - .../ride-driver, .../ride-passenger?rideId=...: Tippen auf die
+ *   Live Activity (Dynamic Island/Sperrbildschirm, RideLiveActivity.swift)
+ *   waehrend einer laufenden Fahrt - oeffnet direkt das passende Dashboard.
  */
 export default function DeepLinkHandler() {
   const router = useRouter();
@@ -26,6 +29,18 @@ export default function DeepLinkHandler() {
 
     const listenerPromise = CapacitorApp.addListener('appUrlOpen', async ({ url }) => {
       await Browser.close().catch(() => {});
+
+      if (url.includes('ride-driver')) {
+        router.push('/driver/dashboard');
+        return;
+      }
+
+      if (url.includes('ride-passenger')) {
+        const rideIdMatch = url.match(/[?&]rideId=([^&]+)/);
+        const rideId = rideIdMatch ? decodeURIComponent(rideIdMatch[1]) : null;
+        router.push(rideId ? `/passenger/dashboard?rideId=${rideId}` : '/passenger/dashboard');
+        return;
+      }
 
       if (url.includes('fahrt')) {
         router.push('/fahrt');
