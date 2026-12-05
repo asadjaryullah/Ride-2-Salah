@@ -214,7 +214,12 @@ export default function DriverDashboard() {
         body: JSON.stringify({ ride_id: rideId }),
       });
       if (!res.ok) throw new Error((await res.json()).error || 'Fehler');
-      RideLiveActivity.end().catch(() => {});
+      RideLiveActivity.end({
+        statusText: 'Angekommen',
+        etaMinutes: 0,
+        stage: 2,
+        passengerCount: passengersRef.current.length,
+      }).catch(() => {});
       router.push('/arrival');
     } catch (err: any) {
       toast.error("Fehler: " + err.message);
@@ -306,28 +311,22 @@ export default function DriverDashboard() {
         if (now - lastLiveActivityUpdateRef.current > 8000) {
           lastLiveActivityUpdateRef.current = now;
           const etaMinutes = estimateEtaMinutes(distance);
-          const statusText = distance < 150 ? 'Angekommen' : 'Fahrt läuft';
-          // Fortschritt Start -> Moschee (0..1), fuer den Balken in der Live Activity.
-          const totalDistance = startPoint
-            ? getDistanceInMeters(startPoint.lat, startPoint.lng, MOSQUE_LOCATION.lat, MOSQUE_LOCATION.lng)
-            : 0;
-          const progress = totalDistance > 0 ? Math.min(1, Math.max(0, 1 - distance / totalDistance)) : 0;
           if (!liveActivityStartedRef.current) {
             liveActivityStartedRef.current = true;
             RideLiveActivity.start({
               role: 'driver',
               prayerName: ridePrayerName || 'Gebet',
               rideId: rideId || '',
-              statusText,
+              statusText: 'Fahrt gestartet',
               etaMinutes,
-              progress,
+              stage: 0,
               passengerCount: passengersRef.current.length,
             }).catch(() => {});
           } else {
             RideLiveActivity.update({
-              statusText,
+              statusText: 'Fahrt läuft',
               etaMinutes,
-              progress,
+              stage: 1,
               passengerCount: passengersRef.current.length,
             }).catch(() => {});
           }
