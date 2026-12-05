@@ -14,6 +14,7 @@ import { toast } from "sonner";
 
 import LocationSettings from '@/components/LocationSettings';
 import MosqueGeofenceSettings from '@/components/MosqueGeofenceSettings';
+import ThemeSettings from '@/components/ThemeSettings';
 import { openWhatsAppChat } from '@/lib/share';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
@@ -250,6 +251,13 @@ export default function ProfilePage() {
 
             {/* EINSTELLUNGEN */}
             <div className="mt-8 pt-6 space-y-6" style={{ borderTop: '1px solid var(--app-border)' }}>
+
+              {/* DARSTELLUNG */}
+              <div>
+                <h3 className="text-sm font-bold mb-1" style={{ color: 'var(--app-text)' }}>Darstellung</h3>
+                <p className="text-xs mb-3" style={{ color: 'var(--app-text2)' }}>Hell, dunkel, oder automatisch nach Systemeinstellung.</p>
+                <ThemeSettings />
+              </div>
 
               {/* PUSH */}
               <div>
