@@ -127,6 +127,30 @@ private struct StageStepper: View {
     }
 }
 
+// Fahrer soll das Gebet, zu dem er faehrt, "ueber allem" sehen (Nutzer-
+// Wunsch), Mitfahrer dagegen zuerst den Fahrer-Status - daher rollen-
+// abhaengige Kopf-/Unterzeile statt einer einzigen statusText-Zeile.
+@available(iOS 16.2, *)
+private func liveActivityHeadline(_ context: ActivityViewContext<RideActivityAttributes>) -> String {
+    context.attributes.role == "driver" ? context.attributes.prayerName : context.state.statusText
+}
+
+@available(iOS 16.2, *)
+private func liveActivitySubtitle(_ context: ActivityViewContext<RideActivityAttributes>) -> String {
+    if context.attributes.role == "driver" {
+        let count = context.state.passengerCount ?? 0
+        return count > 0 ? "\(context.state.statusText) · \(count) Mitfahrer" : context.state.statusText
+    }
+    return context.attributes.prayerName
+}
+
+// Fahrer kommt selbst an (braucht keine "Ankunft"-Einordnung), Mitfahrer
+// wartet auf jemand anderen - deshalb nur dort "bis Ankunft" dazu.
+@available(iOS 16.2, *)
+private func etaUnitLabel(_ context: ActivityViewContext<RideActivityAttributes>) -> String {
+    context.attributes.role == "passenger" ? "Min. bis Ankunft" : "Min."
+}
+
 @available(iOS 16.2, *)
 struct RideLiveActivity: Widget {
     var body: some WidgetConfiguration {
@@ -148,17 +172,24 @@ struct RideLiveActivity: Widget {
                         Text("\(context.state.etaMinutes)")
                             .font(.system(size: 20, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
-                        Text("Min.")
+                        Text(etaUnitLabel(context))
                             .font(.system(size: 9, weight: .semibold))
                             .textCase(.uppercase)
                             .foregroundStyle(.white.opacity(0.45))
+                            .multilineTextAlignment(.trailing)
                     }
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(context.state.statusText)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
+                    VStack(spacing: 1) {
+                        Text(liveActivityHeadline(context))
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                        Text(liveActivitySubtitle(context))
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.55))
+                            .lineLimit(1)
+                    }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     StageStepper(
@@ -190,10 +221,10 @@ struct RideLiveActivity: Widget {
                     MosqueIcon(color: .white, size: 20)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(context.state.statusText)
+                    Text(liveActivityHeadline(context))
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(Color(white: 0.08))
-                    Text("\(context.attributes.prayerName)\(context.attributes.role == "driver" && (context.state.passengerCount ?? 0) > 0 ? " · \(context.state.passengerCount!) Mitfahrer" : "")")
+                    Text(liveActivitySubtitle(context))
                         .font(.system(size: 12))
                         .foregroundStyle(Color(white: 0.47))
                 }
@@ -202,10 +233,11 @@ struct RideLiveActivity: Widget {
                     Text("\(context.state.etaMinutes)")
                         .font(.system(size: 26, weight: .heavy, design: .rounded))
                         .foregroundStyle(Color(white: 0.08))
-                    Text("Min.")
+                    Text(etaUnitLabel(context))
                         .font(.system(size: 10, weight: .semibold))
                         .textCase(.uppercase)
                         .foregroundStyle(Color(white: 0.6))
+                        .multilineTextAlignment(.trailing)
                 }
             }
 
