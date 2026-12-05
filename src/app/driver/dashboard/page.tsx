@@ -95,6 +95,12 @@ export default function DriverDashboard() {
   const gpsErrorShownRef = useRef(false);
   const liveActivityStartedRef = useRef(false);
   const lastLiveActivityUpdateRef = useRef(0);
+  // Letzte an die Live Activity gesendeten Werte (ausser Mitfahrer-Zahl) -
+  // damit fetchPassengers() unten sofort ein update() mit der neuen Zahl
+  // schicken kann, ohne auf den naechsten 8s-GPS-Takt warten zu muessen.
+  const lastLiveActivityEtaRef = useRef(0);
+  const lastLiveActivityStageRef = useRef<0 | 1 | 2>(0);
+  const lastLiveActivityStatusRef = useRef('Fahrt gestartet');
 
   // Refs für Notification-Logik
   const previousCountRef = useRef(0);
@@ -169,6 +175,17 @@ export default function DriverDashboard() {
         const currentCount = data.length;
         const prevCount = previousCountRef.current;
         if (!isFirstLoadRef.current) {
+          // Mitfahrer-Zahl in der Live Activity sofort nachziehen, nicht
+          // erst beim naechsten 8s-GPS-Takt - die anderen Felder bleiben
+          // unveraendert (letzter bekannter Stand aus den Refs).
+          if (currentCount !== prevCount && liveActivityStartedRef.current) {
+            RideLiveActivity.update({
+              statusText: lastLiveActivityStatusRef.current,
+              etaMinutes: lastLiveActivityEtaRef.current,
+              stage: lastLiveActivityStageRef.current,
+              passengerCount: currentCount,
+            }).catch(() => {});
+          }
           if (currentCount > prevCount) {
             setCountDelta('up');
             const newPassenger = data[data.length - 1];
@@ -311,20 +328,25 @@ export default function DriverDashboard() {
         if (now - lastLiveActivityUpdateRef.current > 8000) {
           lastLiveActivityUpdateRef.current = now;
           const etaMinutes = estimateEtaMinutes(distance);
+          lastLiveActivityEtaRef.current = etaMinutes;
           if (!liveActivityStartedRef.current) {
             liveActivityStartedRef.current = true;
+            lastLiveActivityStageRef.current = 0;
+            lastLiveActivityStatusRef.current = 'Fahrt gestartet';
             RideLiveActivity.start({
               role: 'driver',
               prayerName: ridePrayerName || 'Gebet',
               rideId: rideId || '',
-              statusText: 'Fahrt gestartet',
+              statusText: lastLiveActivityStatusRef.current,
               etaMinutes,
               stage: 0,
               passengerCount: passengersRef.current.length,
             }).catch(() => {});
           } else {
+            lastLiveActivityStageRef.current = 1;
+            lastLiveActivityStatusRef.current = 'Fahrt läuft';
             RideLiveActivity.update({
-              statusText: 'Fahrt läuft',
+              statusText: lastLiveActivityStatusRef.current,
               etaMinutes,
               stage: 1,
               passengerCount: passengersRef.current.length,
