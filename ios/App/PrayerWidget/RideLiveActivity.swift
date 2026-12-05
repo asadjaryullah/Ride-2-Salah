@@ -14,6 +14,7 @@ struct RideLiveActivity: Widget {
             lockScreenView(context: context)
                 .activityBackgroundTint(Color(uiColor: .systemBackground))
                 .activitySystemActionForegroundColor(brandEmerald)
+                .widgetURL(deepLinkURL(for: context.attributes))
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -90,5 +91,16 @@ struct RideLiveActivity: Widget {
             }
         }
         .padding(16)
+    }
+
+    // Tippen auf die Live Activity (Sperrbildschirm wie Dynamic Island) oeffnet
+    // direkt das passende Dashboard statt nur die App allgemein - gleiches
+    // Schema wie die bestehenden app.ride2salah.mobile://-Deep-Links
+    // (siehe DeepLinkHandler.tsx).
+    private func deepLinkURL(for attributes: RideActivityAttributes) -> URL? {
+        if attributes.role == "driver" {
+            return URL(string: "app.ride2salah.mobile://ride-driver")
+        }
+        return URL(string: "app.ride2salah.mobile://ride-passenger?rideId=\(attributes.rideId)")
     }
 }

@@ -21,4 +21,6 @@ struct RideActivityAttributes: ActivityAttributes {
     // "driver" oder "passenger" - steuert, welche Ansicht RideLiveActivity.swift zeigt.
     var role: String
     var prayerName: String
+    // Fuer den Tipp-Ziel-Deep-Link (DeepLinkHandler.tsx) - welche Fahrt genau.
+    var rideId: String
 }

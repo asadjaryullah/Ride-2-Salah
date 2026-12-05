@@ -36,6 +36,7 @@ public class RideLiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
 
         let role = call.getString("role") ?? "passenger"
         let prayerName = call.getString("prayerName") ?? ""
+        let rideId = call.getString("rideId") ?? ""
         let statusText = call.getString("statusText") ?? ""
         let etaMinutes = call.getInt("etaMinutes") ?? 0
         let passengerCount = call.getInt("passengerCount")
@@ -48,7 +49,7 @@ public class RideLiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
             currentActivity = nil
         }
 
-        let attributes = RideActivityAttributes(role: role, prayerName: prayerName)
+        let attributes = RideActivityAttributes(role: role, prayerName: prayerName, rideId: rideId)
         let state = RideActivityAttributes.ContentState(
             statusText: statusText,
             etaMinutes: etaMinutes,
