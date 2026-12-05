@@ -307,6 +307,11 @@ export default function DriverDashboard() {
           lastLiveActivityUpdateRef.current = now;
           const etaMinutes = estimateEtaMinutes(distance);
           const statusText = distance < 150 ? 'Angekommen' : 'Fahrt läuft';
+          // Fortschritt Start -> Moschee (0..1), fuer den Balken in der Live Activity.
+          const totalDistance = startPoint
+            ? getDistanceInMeters(startPoint.lat, startPoint.lng, MOSQUE_LOCATION.lat, MOSQUE_LOCATION.lng)
+            : 0;
+          const progress = totalDistance > 0 ? Math.min(1, Math.max(0, 1 - distance / totalDistance)) : 0;
           if (!liveActivityStartedRef.current) {
             liveActivityStartedRef.current = true;
             RideLiveActivity.start({
@@ -315,12 +320,14 @@ export default function DriverDashboard() {
               rideId: rideId || '',
               statusText,
               etaMinutes,
+              progress,
               passengerCount: passengersRef.current.length,
             }).catch(() => {});
           } else {
             RideLiveActivity.update({
               statusText,
               etaMinutes,
+              progress,
               passengerCount: passengersRef.current.length,
             }).catch(() => {});
           }

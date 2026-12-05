@@ -15,11 +15,13 @@ interface RideLiveActivityPlugin {
     rideId: string;
     statusText: string;
     etaMinutes: number;
+    progress: number;
     passengerCount?: number;
   }): Promise<{ started: boolean; reason?: string }>;
   update(options: {
     statusText: string;
     etaMinutes: number;
+    progress: number;
     passengerCount?: number;
   }): Promise<void>;
   end(): Promise<void>;

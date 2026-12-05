@@ -97,6 +97,11 @@ function PassengerDashboardContent() {
           const prayerName = data.prayer_id
             ? data.prayer_id.charAt(0).toUpperCase() + data.prayer_id.slice(1)
             : 'Gebet';
+          // Fortschritt Start -> Moschee (0..1), fuer den Balken in der Live Activity.
+          const totalDistance = data.start_lat && data.start_lon
+            ? getDistanceInMeters(data.start_lat, data.start_lon, MOSQUE_LOCATION.lat, MOSQUE_LOCATION.lng)
+            : 0;
+          const progress = totalDistance > 0 ? Math.min(1, Math.max(0, 1 - distance / totalDistance)) : 0;
 
           if (!liveActivityStartedRef.current) {
             liveActivityStartedRef.current = true;
@@ -106,11 +111,13 @@ function PassengerDashboardContent() {
               rideId: rideId || '',
               statusText: 'Fahrer ist unterwegs',
               etaMinutes,
+              progress,
             }).catch(() => {});
           } else {
             RideLiveActivity.update({
               statusText: 'Fahrer ist unterwegs',
               etaMinutes,
+              progress,
             }).catch(() => {});
           }
         } else if (liveActivityStartedRef.current) {
