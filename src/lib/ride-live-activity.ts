@@ -5,7 +5,7 @@ import { registerPlugin, Capacitor } from '@capacitor/core';
    Dynamic Island und auf dem Sperrbildschirm - die Standort-/ETA-Daten
    kommen von der bereits bestehenden Live-Tracking-Logik (watchPosition
    beim Fahrer, 10s-Polling beim Mitfahrer), dieses Plugin ist nur die
-   Bruecke zu ActivityKit. Auf iOS < 16.1 oder wenn der Nutzer Live
+   Bruecke zu ActivityKit. Auf iOS < 16.2 oder wenn der Nutzer Live
    Activities systemweit deaktiviert hat, bleibt start() einfach wirkungslos
    ({started: false}) - kein Fehler, die App funktioniert unveraendert weiter. */
 interface RideLiveActivityPlugin {
