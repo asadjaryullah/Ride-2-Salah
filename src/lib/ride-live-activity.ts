@@ -12,6 +12,7 @@ interface RideLiveActivityPlugin {
   start(options: {
     role: 'driver' | 'passenger';
     prayerName: string;
+    rideId: string;
     statusText: string;
     etaMinutes: number;
     passengerCount?: number;

@@ -103,6 +103,7 @@ function PassengerDashboardContent() {
             RideLiveActivity.start({
               role: 'passenger',
               prayerName,
+              rideId: rideId || '',
               statusText: 'Fahrer ist unterwegs',
               etaMinutes,
             }).catch(() => {});

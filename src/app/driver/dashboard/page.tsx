@@ -312,6 +312,7 @@ export default function DriverDashboard() {
             RideLiveActivity.start({
               role: 'driver',
               prayerName: ridePrayerName || 'Gebet',
+              rideId: rideId || '',
               statusText,
               etaMinutes,
               passengerCount: passengersRef.current.length,
