@@ -86,12 +86,13 @@ export default function QiblaPage() {
     setCompassState('active');
   };
 
-  // Drehung des Pfeils relativ zur Bildschirm-Oberkante: 0 Grad heisst "der
-  // Pfeil zeigt genau dahin, wo das Handy gerade hinzeigt" - stimmt das mit
-  // der Qibla-Peilung ueberein, zeigt der Pfeil nach oben = Nutzer schaut
-  // Richtung Kaaba. Ohne Kompass bleibt die Drehung einfach auf der reinen
-  // Peilung ab Norden stehen (Pfeil zeigt dann relativ zu "oben = Norden").
-  const rotation = bearing != null ? (bearing - (heading ?? 0) + 360) % 360 : 0;
+  // Ohne aktiven Kompass bleibt die Scheibe einfach bei "N oben" stehen
+  // (effectiveHeading 0) - die Kaaba-Marke sitzt dann an ihrer Peilung
+  // relativ zu echtem Norden, bis der Kompass aktiviert wird.
+  const effectiveHeading = heading ?? 0;
+  // Winkel zwischen "wohin das Handy zeigt" (fester Zeiger oben) und der
+  // Kaaba-Marke auf der Scheibe - 0 heisst beide decken sich = Richtung Qibla.
+  const rotation = bearing != null ? (bearing - effectiveHeading + 360) % 360 : 0;
   const facingQibla = heading != null && Math.min(rotation, 360 - rotation) < 5;
 
   return (
@@ -122,52 +123,62 @@ export default function QiblaPage() {
 
       {status === 'ready' && bearing != null && (
         <div className="w-full max-w-md flex flex-col items-center gap-7">
+          {/* Echtes Kompass-Prinzip: die GANZE Scheibe (N/O/S/W + Kaaba-
+              Marke) dreht sich zusammen gegen die Geraete-Peilung, sodass
+              N immer zum wirklichen Norden zeigt - wie bei einer echten
+              Kompass-App. Die Kaaba sitzt dabei am Rand an ihrer festen
+              Peilung (bewegt sich mit der Scheibe mit); ein fester Zeiger
+              oben (ausserhalb der drehenden Scheibe) markiert "dahin schaut
+              das Handy gerade" - decken sich beide, schaut man Richtung Qibla. */}
           <div className="relative" style={{ width: 256, height: 256 }}>
             <div className="absolute inset-0 rounded-full" style={{ border: '1px solid var(--app-border)', background: 'var(--app-surface2)' }} />
 
-            {/* Bewusst KEINE festen N/O/S/W-Beschriftungen mehr: Waeren sie
-                fest am Kreis (N immer oben), waere das falsch, sobald sich
-                nur der Pfeil dreht - zwei widerspruechliche Modelle
-                gleichzeitig. Richtig waere entweder beides fest (dann
-                dreht sich gar nichts) oder beides drehend (kompletter
-                Kompass-Dreh wie in einer echten Kompass-App) - fuer den
-                eigentlichen Zweck hier (Handy drehen, bis Pfeil nach oben
-                zeigt) reicht der Pfeil allein, ohne diese Verwirrung. */}
+            {/* Fester Zeiger: zeigt immer dahin, wo das Handy gerade hinzeigt */}
+            <div className="absolute left-1/2 -translate-x-1/2" style={{ top: -2 }}>
+              <div style={{
+                width: 0, height: 0,
+                borderLeft: '7px solid transparent',
+                borderRight: '7px solid transparent',
+                borderTop: `12px solid ${facingQibla ? 'var(--app-emerald)' : 'var(--app-text3)'}`,
+                transition: 'border-top-color 200ms ease-out',
+              }} />
+            </div>
 
+            {/* Drehende Scheibe */}
             <div
-              className="absolute inset-0 flex items-start justify-center"
+              className="absolute inset-0"
               style={{
-                transform: `rotate(${rotation}deg)`,
+                transform: `rotate(${-effectiveHeading}deg)`,
                 transition: compassState === 'active' ? 'transform 150ms linear' : 'none',
               }}
             >
-              <div className="flex flex-col items-center" style={{ paddingTop: 16 }}>
-                <div style={{
-                  width: 0, height: 0,
-                  borderLeft: '9px solid transparent',
-                  borderRight: '9px solid transparent',
-                  borderBottom: `20px solid ${facingQibla ? 'var(--app-emerald)' : 'var(--app-gold)'}`,
-                  transition: 'border-bottom-color 200ms ease-out',
-                }} />
-                <div style={{
-                  width: 3, height: 86,
-                  background: facingQibla ? 'var(--app-emerald)' : 'var(--app-gold)',
-                  transition: 'background-color 200ms ease-out',
-                }} />
+              <span className="absolute left-1/2 top-3 text-[11px] font-bold" style={{ transform: `translateX(-50%) rotate(${effectiveHeading}deg)`, color: 'var(--app-text3)' }}>N</span>
+              <span className="absolute left-1/2 bottom-3 text-[11px] font-bold" style={{ transform: `translateX(-50%) rotate(${effectiveHeading}deg)`, color: 'var(--app-text3)' }}>S</span>
+              <span className="absolute top-1/2 left-3 text-[11px] font-bold" style={{ transform: `translateY(-50%) rotate(${effectiveHeading}deg)`, color: 'var(--app-text3)' }}>W</span>
+              <span className="absolute top-1/2 right-3 text-[11px] font-bold" style={{ transform: `translateY(-50%) rotate(${effectiveHeading}deg)`, color: 'var(--app-text3)' }}>O</span>
+
+              {/* Kaaba-Marke am Rand, an ihrer festen Peilung (bearing) ab Norden */}
+              <div className="absolute inset-0" style={{ transform: `rotate(${bearing}deg)` }}>
+                <div className="absolute left-1/2 w-9 h-9 rounded-full flex items-center justify-center text-base"
+                  style={{
+                    top: 6,
+                    transform: `translateX(-50%) rotate(${effectiveHeading - bearing}deg)`,
+                    background: facingQibla ? 'var(--app-emerald)' : 'var(--app-gold-dim)',
+                    border: `1px solid ${facingQibla ? 'var(--app-emerald)' : 'var(--app-gold)'}`,
+                    transition: 'background-color 200ms ease-out, border-color 200ms ease-out',
+                  }}>
+                  🕋
+                </div>
               </div>
             </div>
 
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-11 h-11 rounded-lg flex items-center justify-center text-xl"
-                style={{ background: 'var(--app-gold-dim)', border: '1px solid var(--app-gold)' }}>
-                🕋
-              </div>
-            </div>
+            {/* Mittelpunkt der Scheibe, rein optisch */}
+            <div className="absolute left-1/2 top-1/2 w-2 h-2 rounded-full -translate-x-1/2 -translate-y-1/2" style={{ background: 'var(--app-text3)' }} />
           </div>
 
           {compassState === 'active' ? (
             <p className="text-sm font-semibold transition-colors duration-200" style={{ color: facingQibla ? 'var(--app-emerald)' : 'var(--app-text2)' }}>
-              {facingQibla ? '✓ Du schaust Richtung Qibla' : 'Dreh dich, bis der Pfeil nach oben zeigt'}
+              {facingQibla ? '✓ Du schaust Richtung Qibla' : 'Dreh dich, bis die Kaaba oben am Zeiger steht'}
             </p>
           ) : (
             <button
