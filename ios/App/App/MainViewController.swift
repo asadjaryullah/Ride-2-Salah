@@ -1,4 +1,5 @@
 import Capacitor
+import WebKit
 
 /* Aktiviert die native Wisch-Geste zum Zurueckgehen (vom linken Rand nach
    rechts wischen), die WKWebView eingebaut mitbringt, aber nicht von
@@ -44,5 +45,40 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(MosqueGeofencePlugin())
         bridge?.registerPluginInstance(AppleSignInPlugin())
         bridge?.registerPluginInstance(RideLiveActivityPlugin())
+    }
+
+    /* capacitor.config.ts zeigt server.url auf die Live-Vercel-URL statt
+       lokal gebaute Dateien zu laden (serverseitiges Rendering/API-Routen
+       waeren mit einem statischen Export sonst nicht moeglich) - ganz ohne
+       Netz beim App-Start bliebe die WKWebView dadurch sonst leer oder
+       zeigt Apples generische Systemfehlerseite. Diese Delegate-Methode
+       faengt genau den Verbindungsfehler ab und laedt stattdessen eine
+       rein statische, von Next.js unabhaengige Seite aus dem Bundle
+       (public/offline-native.html), die per Button einen erneuten
+       Versuch der echten URL ausloest. */
+    override func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        showOfflineFallback(for: error)
+    }
+
+    private func showOfflineFallback(for error: Error) {
+        let nsError = error as NSError
+        guard nsError.domain == NSURLErrorDomain else { return }
+
+        let connectivityCodes: Set<Int> = [
+            NSURLErrorNotConnectedToInternet,
+            NSURLErrorNetworkConnectionLost,
+            NSURLErrorTimedOut,
+            NSURLErrorCannotConnectToHost,
+            NSURLErrorCannotFindHost,
+            NSURLErrorDNSLookupFailed,
+            NSURLErrorDataNotAllowed,
+        ]
+        guard connectivityCodes.contains(nsError.code) else { return }
+
+        guard let publicDir = Bundle.main.url(forResource: "public", withExtension: nil),
+              let offlinePage = Bundle.main.url(forResource: "offline-native", withExtension: "html", subdirectory: "public") else {
+            return
+        }
+        webView?.loadFileURL(offlinePage, allowingReadAccessTo: publicDir)
     }
 }
