@@ -10,6 +10,24 @@ import WebKit
    dafuer. */
 class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
+        /* Ohne eigene Farbe ist die Flaeche hinter der WKWebView (und die
+           WKWebView selbst, bevor ihr Inhalt gezeichnet ist) UIKit-Standard-
+           Schwarz - sichtbar z.B. kurz waehrend der seitlichen Wisch-
+           Uebergaenge (View Transitions, translateX) genau im Bereich von
+           Dynamic Island/Notch, wo die Web-Seite selbst keine Kontrolle
+           mehr hat. App-Hintergrundfarbe als native Grundlage, passend
+           zum System-Hell-/Dunkelmodus (der Web-Seite eigener manueller
+           Theme-Schalter kann hier beim App-Start noch nicht bekannt sein). */
+        let themedBackground = UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0x07 / 255, green: 0x07 / 255, blue: 0x0e / 255, alpha: 1)
+                : UIColor(red: 0xf5 / 255, green: 0xf0 / 255, blue: 0xe8 / 255, alpha: 1)
+        }
+        view.backgroundColor = themedBackground
+        webView?.isOpaque = false
+        webView?.backgroundColor = themedBackground
+        webView?.scrollView.backgroundColor = themedBackground
+
         webView?.allowsBackForwardNavigationGestures = true
 
         /* Beim Ueberscrollen (Gummiband-Effekt am Seitenende) wurde die
