@@ -13,20 +13,21 @@ class MainViewController: CAPBridgeViewController {
         /* Ohne eigene Farbe ist die Flaeche hinter der WKWebView (und die
            WKWebView selbst, bevor ihr Inhalt gezeichnet ist) UIKit-Standard-
            Schwarz - sichtbar z.B. kurz waehrend der seitlichen Wisch-
-           Uebergaenge (View Transitions, translateX) genau im Bereich von
-           Dynamic Island/Notch, wo die Web-Seite selbst keine Kontrolle
-           mehr hat. App-Hintergrundfarbe als native Grundlage, passend
-           zum System-Hell-/Dunkelmodus (der Web-Seite eigener manueller
-           Theme-Schalter kann hier beim App-Start noch nicht bekannt sein). */
-        let themedBackground = UIColor { traits in
-            traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0x07 / 255, green: 0x07 / 255, blue: 0x0e / 255, alpha: 1)
-                : UIColor(red: 0xf5 / 255, green: 0xf0 / 255, blue: 0xe8 / 255, alpha: 1)
-        }
-        view.backgroundColor = themedBackground
+           Uebergaenge (View Transitions, translateX) oder beim Ueberziehen
+           ueber Seitenanfang/-ende hinaus. Nur ein helles Hell-Theme-
+           Creme als Startwert: das Theme der Seite kann manuell ueber-
+           schrieben sein (ThemeSettings) und ist beim App-Start hier noch
+           nicht bekannt - an UITraitCollection.userInterfaceStyle (System-
+           Hell-/Dunkelmodus) gekoppelt lief das bei System-Dunkelmodus +
+           manuell gewaehltem Hell-Theme auseinander (faelschlich schwarz).
+           AppSettingsPlugin.setTheme() korrigiert das direkt nach dem
+           ersten Laden auf den tatsaechlich aktiven Wert (siehe
+           StatusBarManager.tsx). */
+        let lightBackground = UIColor(red: 0xf5 / 255, green: 0xf0 / 255, blue: 0xe8 / 255, alpha: 1)
+        view.backgroundColor = lightBackground
         webView?.isOpaque = false
-        webView?.backgroundColor = themedBackground
-        webView?.scrollView.backgroundColor = themedBackground
+        webView?.backgroundColor = lightBackground
+        webView?.scrollView.backgroundColor = lightBackground
 
         webView?.allowsBackForwardNavigationGestures = true
 
