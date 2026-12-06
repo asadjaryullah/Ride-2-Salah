@@ -528,46 +528,39 @@ export default function HomePage() {
 
       <PullToRefresh onRefresh={() => setRefreshKey(k => k + 1)}>
 
-      {/* ── Hero: Begruessung + Adhan-Zitat in einer durchgehenden Flaeche
-          statt zwei getrennt wirkenden Boxen mit eigenem Rand - gleicher
-          Radius wie TodayCard direkt darunter, damit der obere Bereich als
-          ein zusammenhaengendes Stueck wirkt statt abgehackt gestapelt. */}
-      <div className="stagger-1 w-full rounded-2xl relative overflow-hidden"
-        style={{ background: 'var(--app-surface2)', border: '1px solid var(--app-border)' }}>
-        <div className="absolute inset-0 pointer-events-none"
-          style={{ background: 'radial-gradient(ellipse at top, var(--app-gold-dim), transparent 65%)' }} />
-
-        <div className="relative z-10 flex items-center justify-between gap-2 px-5 pt-4 pb-3">
-          <p className="text-base font-semibold" style={{ color: 'var(--app-text)' }}>
-            Salam, {firstName}
-          </p>
-          <div className="flex items-center gap-2.5">
-            <div className="relative w-9 h-9 shrink-0"
-              title="20 Jahre Bashier Moschee"
-              style={{ filter: 'drop-shadow(0 0 10px var(--app-gold-glow))' }}>
-              <Image src="/jubilaeum.png" alt="20 Jahre Bashier Moschee" fill className="object-contain" />
-            </div>
-            <button
-              onClick={() => router.push('/profile')}
-              className="w-10 h-10 rounded-xl flex items-center justify-center text-lg active:scale-[0.93] transition-transform"
-              style={{ background: 'linear-gradient(135deg, var(--app-gold-dim), var(--app-card))', border: '1px solid var(--app-gold)' }}
-            >
-              {emoji}
-            </button>
+      {/* ── Begruessung: offen auf dem Hintergrund, keine eigene Box - die
+          naechste Karte (TodayCard) ist der einzige wirklich umrandete
+          Moment auf der Seite, weil dort tatsaechlich etwas Begrenztes
+          (Status + Aktionen) sitzt. Alles davor ist einfach Seiteninhalt. */}
+      <div className="stagger-1 flex items-center justify-between pt-1">
+        <p className="text-base font-semibold" style={{ color: 'var(--app-text)' }}>
+          Salam, {firstName}
+        </p>
+        <div className="flex items-center gap-2.5">
+          <div className="relative w-9 h-9 shrink-0"
+            title="20 Jahre Bashier Moschee"
+            style={{ filter: 'drop-shadow(0 0 10px var(--app-gold-glow))' }}>
+            <Image src="/jubilaeum.png" alt="20 Jahre Bashier Moschee" fill className="object-contain" />
           </div>
+          <button
+            onClick={() => router.push('/profile')}
+            className="w-10 h-10 rounded-xl flex items-center justify-center text-lg active:scale-[0.93] transition-transform"
+            style={{ background: 'linear-gradient(135deg, var(--app-gold-dim), var(--app-card))', border: '1px solid var(--app-gold)' }}
+          >
+            {emoji}
+          </button>
         </div>
+      </div>
 
-        <div className="relative z-10 mx-5 h-px" style={{ background: 'var(--app-border)' }} />
-
-        <div className="relative z-10 py-4 px-6 flex flex-col items-center gap-1">
-          <p className="text-2xl text-center whitespace-nowrap"
-            style={{ fontFamily: 'var(--font-amiri)', color: 'var(--app-gold)', direction: 'rtl', textShadow: '0 0 20px var(--app-gold-glow)' }}>
-            حَيَّ عَلَىٰ ٱلصَّلَاةِ · حَيَّ عَلَىٰ ٱلْفَلَاحِ
-          </p>
-          <p className="text-xs text-center" style={{ color: 'var(--app-text2)' }}>
-            „Kommt zum Gebet, kommt zum Erfolg"
-          </p>
-        </div>
+      {/* ── Adhan-Zitat: direkt auf der Seite, ohne Rahmen/Flaeche ── */}
+      <div className="stagger-2 flex flex-col items-center gap-1.5 px-2">
+        <p className="text-2xl text-center whitespace-nowrap"
+          style={{ fontFamily: 'var(--font-amiri)', color: 'var(--app-gold)', direction: 'rtl', textShadow: '0 0 20px var(--app-gold-glow)' }}>
+          حَيَّ عَلَىٰ ٱلصَّلَاةِ · حَيَّ عَلَىٰ ٱلْفَلَاحِ
+        </p>
+        <p className="text-xs text-center" style={{ color: 'var(--app-text2)' }}>
+          „Kommt zum Gebet, kommt zum Erfolg"
+        </p>
       </div>
 
       {/* ── Heute: Gebet & Fahrt ── */}
