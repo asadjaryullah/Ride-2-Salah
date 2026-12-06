@@ -7,6 +7,12 @@ import { registerPlugin } from '@capacitor/core';
    Plugin bleibt es dabei. */
 interface AppSettingsPlugin {
   open(): Promise<void>;
+  // iOS-only (siehe StatusBarManager.tsx): faerbt die native Flaeche
+  // hinter der WKWebView passend zum tatsaechlich aktiven Theme der
+  // Seite (data-theme), statt sie nur dem System-Hell-/Dunkelmodus
+  // folgen zu lassen - beides kann auseinanderlaufen, wenn man das
+  // Theme manuell umgeschaltet hat.
+  setTheme(options: { theme: 'light' | 'dark' }): Promise<void>;
 }
 
 export const AppSettings = registerPlugin<AppSettingsPlugin>('AppSettings');
