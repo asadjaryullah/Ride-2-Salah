@@ -74,7 +74,7 @@ class MainViewController: CAPBridgeViewController {
        rein statische, von Next.js unabhaengige Seite aus dem Bundle
        (public/offline-native.html), die per Button einen erneuten
        Versuch der echten URL ausloest. */
-    override func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         showOfflineFallback(for: error)
     }
 
