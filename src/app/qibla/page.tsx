@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTransitionRouter } from 'next-view-transitions';
 import { ArrowLeft, Compass, AlertTriangle, Loader2 } from 'lucide-react';
 import { getCurrentPosition } from '@/lib/geolocation';
+import { hapticSuccess } from '@/lib/haptics';
 
 // Praezise Koordinaten der Kaaba (Mekka) - Standardwert, den auch andere
 // Qibla-Rechner verwenden.
@@ -94,6 +95,17 @@ export default function QiblaPage() {
   // Kaaba-Marke auf der Scheibe - 0 heisst beide decken sich = Richtung Qibla.
   const rotation = bearing != null ? (bearing - effectiveHeading + 360) % 360 : 0;
   const facingQibla = heading != null && Math.min(rotation, 360 - rotation) < 5;
+
+  // Nur beim Hineindrehen EINMAL spuerbar bestaetigen (steigende Flanke),
+  // nicht bei jedem Render waehrend man schon genau richtig steht - sonst
+  // wuerde es durchgehend vibrieren, solange man die Haltung haelt.
+  const wasFacingQibla = useRef(false);
+  useEffect(() => {
+    if (facingQibla && !wasFacingQibla.current) {
+      hapticSuccess();
+    }
+    wasFacingQibla.current = facingQibla;
+  }, [facingQibla]);
 
   return (
     <main className="min-h-screen flex flex-col items-center p-4 pt-safe pb-nav-safe" style={{ background: 'var(--app-bg)' }}>
