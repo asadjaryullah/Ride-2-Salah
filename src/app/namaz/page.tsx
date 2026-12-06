@@ -302,7 +302,7 @@ export default function ZikrPage() {
                 <Card
                   key={item.key}
                   onClick={() => !isDone && handleZikrClick(item.key, item.target)}
-                  className="relative overflow-hidden transition-opacity duration-150 shadow-md active:opacity-60"
+                  className={`relative overflow-hidden transition-opacity duration-150 shadow-md active:opacity-60 ${!isDone ? 'cursor-pointer' : ''}`}
                   style={{
                     background: isDone ? 'var(--app-emerald)' : item.theme.cardBg,
                     border: `1px solid ${isDone ? 'var(--app-emerald)' : item.theme.cardBorder}`,
