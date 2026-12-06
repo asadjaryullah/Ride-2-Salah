@@ -125,10 +125,14 @@ export default function QiblaPage() {
           <div className="relative" style={{ width: 256, height: 256 }}>
             <div className="absolute inset-0 rounded-full" style={{ border: '1px solid var(--app-border)', background: 'var(--app-surface2)' }} />
 
-            <span className="absolute left-1/2 -translate-x-1/2 top-3 text-[11px] font-bold" style={{ color: 'var(--app-text3)' }}>N</span>
-            <span className="absolute left-1/2 -translate-x-1/2 bottom-3 text-[11px] font-bold" style={{ color: 'var(--app-text3)' }}>S</span>
-            <span className="absolute top-1/2 -translate-y-1/2 left-3 text-[11px] font-bold" style={{ color: 'var(--app-text3)' }}>W</span>
-            <span className="absolute top-1/2 -translate-y-1/2 right-3 text-[11px] font-bold" style={{ color: 'var(--app-text3)' }}>O</span>
+            {/* Bewusst KEINE festen N/O/S/W-Beschriftungen mehr: Waeren sie
+                fest am Kreis (N immer oben), waere das falsch, sobald sich
+                nur der Pfeil dreht - zwei widerspruechliche Modelle
+                gleichzeitig. Richtig waere entweder beides fest (dann
+                dreht sich gar nichts) oder beides drehend (kompletter
+                Kompass-Dreh wie in einer echten Kompass-App) - fuer den
+                eigentlichen Zweck hier (Handy drehen, bis Pfeil nach oben
+                zeigt) reicht der Pfeil allein, ohne diese Verwirrung. */}
 
             <div
               className="absolute inset-0 flex items-start justify-center"
