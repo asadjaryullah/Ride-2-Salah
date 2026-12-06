@@ -423,6 +423,20 @@
 /* ═══════════════════════════════════════════
    VIEW TRANSITIONS
 ═══════════════════════════════════════════ */
+/* Die Browser-eigene View-Transition-Ebene legt sich waehrend der
+   Animation ueber die komplette Seite (auch ueber den Dynamic-Island-/
+   Notch-Bereich) und hat von Haus aus KEINEN eigenen Hintergrund - die
+   alte/neue Seite ist nur ein bewegtes Standbild. Beim seitlichen
+   Wischen (swipe-out-left/-right, translateX) ist deshalb kurz ein
+   Streifen frei, an dem bisher die native Flaeche HINTER der WKWebView
+   durchschien (Standard-Schwarz) statt der App-Hintergrundfarbe - genau
+   im Bereich der Notch sichtbar. */
+::view-transition {
+  background-color: var(--app-bg);
+}
+::view-transition-group(root) {
+  background-color: var(--app-bg);
+}
 ::view-transition-old(root) {
   animation: 160ms var(--ease-out) both fade-out;
 }
