@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { openWhatsAppChat } from '@/lib/share';
 import { watchPosition, clearWatch } from '@/lib/geolocation';
 import { RideLiveActivity } from '@/lib/ride-live-activity';
+import PullToRefresh from '@/components/PullToRefresh';
 
 const MAP_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
 const MOSQUE_LOCATION = { lat: 49.685590, lng: 8.593480 };
@@ -273,6 +274,10 @@ function PassengerDashboardContent() {
       <div className="flex-1 p-6 -mt-6 rounded-t-3xl z-10 shadow-up" style={{ background: 'var(--app-surface2)' }}>
         <div className="w-12 h-1 rounded-full mx-auto mb-6" style={{ background: 'var(--app-border)' }}></div>
 
+        {/* Diese Seite scrollt als Ganzes (kein eigener overflow-y-auto wie
+            bei driver/dashboard) - der Standard-window.scrollY-Check von
+            PullToRefresh passt hier direkt, kein scrollRef noetig. */}
+        <PullToRefresh onRefresh={() => window.location.reload()} contentClassName="">
         <div className="flex items-center gap-3 mb-6 p-4 rounded-xl" style={{ background: 'var(--app-emerald-dim)', border: '1px solid var(--app-emerald)' }}>
           <CheckCircle2 className="h-8 w-8 shrink-0" style={{ color: 'var(--app-emerald)' }} />
           <div className="flex-1">
@@ -327,6 +332,7 @@ function PassengerDashboardContent() {
             <XCircle className="mr-2 h-4 w-4" /> Fahrt stornieren
           </Button>
         </div>
+        </PullToRefresh>
       </div>
 
       {/* CONFIRM DIALOG */}
