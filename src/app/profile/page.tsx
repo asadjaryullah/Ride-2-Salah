@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import {
   User, Phone, Save, Loader2, Calendar, BadgeInfo, Lock, MessageSquareWarning, List, LogOut,
-  Settings, BarChart2, TrendingUp, Car, Footprints, ChevronLeft, ChevronRight,
+  Settings, BarChart2, TrendingUp, Car, Footprints, ChevronLeft, ChevronRight, Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -369,6 +369,7 @@ function StatsTab() {
   const [loading, setLoading] = useState(true);
   const [allRides, setAllRides] = useState<any[]>([]);
   const [eventVisits, setEventVisits] = useState<{ date: string }[]>([]);
+  const [zikrDays, setZikrDays] = useState<{ date: string }[]>([]);
   const [viewDate, setViewDate] = useState(new Date());
 
   useEffect(() => {
@@ -407,6 +408,18 @@ function StatsTab() {
       const { data: eventVisitData } = await supabase.from('event_visits').select('visit_date').eq('user_id', user.id);
       setEventVisits((eventVisitData ?? []).map(v => ({ date: v.visit_date })));
 
+      // Zikr-Tage: Tage, an denen mindestens einer der drei Zaehler
+      // tatsaechlich hochgezaehlt wurde (0/0/0-Zeilen zaehlen nicht als
+      // "praktiziert") - gleiche Tabelle wie ZikrWidget auf der Startseite.
+      const { data: zikrLogData } = await supabase
+        .from('zikr_logs')
+        .select('log_date,zikr1_count,zikr2_count,zikr3_count')
+        .eq('user_id', user.id);
+      const practicedDays = (zikrLogData ?? [])
+        .filter(z => (z.zikr1_count ?? 0) > 0 || (z.zikr2_count ?? 0) > 0 || (z.zikr3_count ?? 0) > 0)
+        .map(z => ({ date: z.log_date }));
+      setZikrDays(practicedDays);
+
       setAllRides(confirmedVisits);
       setLoading(false);
     };
@@ -434,6 +447,11 @@ function StatsTab() {
   const walkInCount = currentMonthRides.filter(r => r.role === 'walk-in').length;
 
   const eventCount = eventVisits.filter(v => {
+    const [y, m] = v.date.split('-');
+    return parseInt(y) === year && parseInt(m) === month + 1;
+  }).length;
+
+  const zikrDayCount = zikrDays.filter(v => {
     const [y, m] = v.date.split('-');
     return parseInt(y) === year && parseInt(m) === month + 1;
   }).length;
@@ -487,6 +505,11 @@ function StatsTab() {
           <div className="p-2 rounded-full" style={{ background: 'rgba(167,139,250,0.14)', color: '#a78bfa' }}><Calendar size={18} /></div>
           <span className="text-2xl font-black" style={{ color: 'var(--app-text)' }}>{eventCount}</span>
           <span className="text-[10px] uppercase font-bold tracking-wide" style={{ color: 'var(--app-text3)' }}>Termine</span>
+        </div>
+        <div className="p-4 flex flex-col items-center justify-center gap-2 rounded-2xl shadow-sm" style={{ background: 'var(--app-card)', border: '1px solid var(--app-border)' }}>
+          <div className="p-2 rounded-full" style={{ background: 'var(--app-rose-dim)', color: 'var(--app-rose)' }}><Sparkles size={18} /></div>
+          <span className="text-2xl font-black" style={{ color: 'var(--app-text)' }}>{zikrDayCount}</span>
+          <span className="text-[10px] uppercase font-bold tracking-wide" style={{ color: 'var(--app-text3)' }}>Zikr-Tage</span>
         </div>
       </div>
 

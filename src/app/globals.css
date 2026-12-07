@@ -50,6 +50,7 @@
   --app-emerald:     #0a5c3e;
   --app-emerald-dim: rgba(10,92,62,0.10);
   --app-rose:        #c0396e;
+  --app-rose-dim:    rgba(192,57,110,0.10);
   --app-blue:        #3a5fd9;
   --app-blue-dim:    rgba(58,95,217,0.10);
   --app-text:        #1a1408;
@@ -97,6 +98,7 @@
     --app-emerald:     #3BA376;
     --app-emerald-dim: rgba(59,163,118,0.14);
     --app-rose:        #F06292;
+    --app-rose-dim:    rgba(240,98,146,0.16);
     --app-blue:        #5B7FFF;
     --app-blue-dim:    rgba(91,127,255,0.12);
     --app-text:        #EEEEFA;
@@ -142,6 +144,7 @@
   --app-emerald:     #3BA376;
   --app-emerald-dim: rgba(59,163,118,0.14);
   --app-rose:        #F06292;
+  --app-rose-dim:    rgba(240,98,146,0.16);
   --app-blue:        #5B7FFF;
   --app-blue-dim:    rgba(91,127,255,0.12);
   --app-text:        #EEEEFA;
