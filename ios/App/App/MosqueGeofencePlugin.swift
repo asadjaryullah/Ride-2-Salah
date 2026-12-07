@@ -253,22 +253,6 @@ private func hasExistingVisit(userId: String, prayerName: String, date: String, 
     return !rows.isEmpty
 }
 
-private func hasExistingRide(driverId: String, prayerNameLower: String, date: String, accessToken: String) async throws -> Bool {
-    var components = URLComponents(string: "\(SupabaseConfig.baseURL)/rest/v1/rides")!
-    components.queryItems = [
-        URLQueryItem(name: "select", value: "id"),
-        URLQueryItem(name: "driver_id", value: "eq.\(driverId)"),
-        URLQueryItem(name: "ride_date", value: "eq.\(date)"),
-        URLQueryItem(name: "prayer_id", value: "eq.\(prayerNameLower)"),
-    ]
-    var request = URLRequest(url: components.url!)
-    request.setValue(SupabaseConfig.anonKey, forHTTPHeaderField: "apikey")
-    request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
-    let (data, _) = try await URLSession.shared.data(for: request)
-    let rows = try JSONDecoder().decode([IdRow].self, from: data)
-    return !rows.isEmpty
-}
-
 /* Entspricht exakt dem upsert(..., {onConflict, ignoreDuplicates: true})
    aus MosqueDetector.tsx, nur als rohem REST-Aufruf: on_conflict in der
    Query, "resolution=ignore-duplicates" im Prefer-Header statt des
@@ -345,10 +329,14 @@ private func attemptAutomaticArrivalLogging() {
             }
             let date = isoDateBerlin(Date())
 
+            // Frueher wurde hier zusaetzlich geprueft, ob der Nutzer fuer
+            // dieses Gebet bereits eine Fahrt als Fahrer hatte, und der
+            // Eintrag dann uebersprungen - in der Annahme, die Fahrt belege
+            // die Anwesenheit schon. Das stimmt nicht zuverlaessig (z.B. nur
+            // abgesetzt, nicht selbst mitgegangen); /profile zaehlt
+            // mosque_visits jetzt als alleinige Quelle fuer Anwesenheit, ein
+            // GPS-bestaetigter Besuch muss daher immer eingetragen werden.
             if try await hasExistingVisit(userId: session.userId, prayerName: prayer.name, date: date, accessToken: session.accessToken) {
-                return
-            }
-            if try await hasExistingRide(driverId: session.userId, prayerNameLower: prayer.name.lowercased(), date: date, accessToken: session.accessToken) {
                 return
             }
 
