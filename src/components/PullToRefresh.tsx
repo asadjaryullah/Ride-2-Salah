@@ -8,19 +8,34 @@ const TRIGGER_DISTANCE = 70;
 const MAX_PULL = 110;
 
 /**
- * Zieht man ganz oben auf der Seite (window.scrollY === 0) nach unten,
- * laedt die App neu - klassisches natives Muster, das bisher komplett
- * fehlte. Reagiert nur, wenn man tatsaechlich ganz oben startet, damit es
- * normales Scrollen innerhalb der Seite nicht stoert.
+ * Zieht man ganz oben nach unten, laedt die Seite neu - klassisches
+ * natives Muster. Reagiert nur, wenn man tatsaechlich ganz oben startet,
+ * damit es normales Scrollen nicht stoert. Prueft standardmaessig
+ * window.scrollY (fuer Seiten, die als Ganzes scrollen, z.B. die
+ * Startseite); uebergibt man scrollRef, wird stattdessen dessen
+ * scrollTop geprueft - fuer Seiten mit einem eigenen inneren Scroll-
+ * Container (z.B. das Bottom-Sheet-Panel auf den Fahrt-Seiten), auf dem
+ * window.scrollY sonst nie ueber 0 steigt.
  */
-export default function PullToRefresh({ onRefresh, children }: { onRefresh: () => void; children: React.ReactNode }) {
+export default function PullToRefresh({
+  onRefresh,
+  children,
+  scrollRef,
+  contentClassName = 'flex flex-col gap-5',
+}: {
+  onRefresh: () => void;
+  children: React.ReactNode;
+  scrollRef?: React.RefObject<HTMLElement | null>;
+  contentClassName?: string;
+}) {
   const [pull, setPull] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const startY = useRef(0);
   const dragging = useRef(false);
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    if (window.scrollY > 0 || refreshing) return;
+    const scrollTop = scrollRef?.current ? scrollRef.current.scrollTop : window.scrollY;
+    if (scrollTop > 0 || refreshing) return;
     dragging.current = true;
     startY.current = e.clientY;
   };
@@ -72,11 +87,10 @@ export default function PullToRefresh({ onRefresh, children }: { onRefresh: () =
           }}
         />
       </div>
-      {/* eigener Flex-Container fuer die Karten, getrennt vom Pull-
-          Indikator oben - sonst wuerde dessen eigener gap-5-Abstand auch
-          dann einen Luecke erzeugen, wenn der Indikator eingeklappt
-          (height: 0) ist. */}
-      <div className="flex flex-col gap-5">
+      {/* Eigener Container fuer den Inhalt, getrennt vom Pull-Indikator
+          oben - sonst wuerde dessen eigener Abstand auch dann eine Luecke
+          erzeugen, wenn der Indikator eingeklappt (height: 0) ist. */}
+      <div className={contentClassName}>
         {children}
       </div>
     </div>

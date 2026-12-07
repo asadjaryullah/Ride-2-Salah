@@ -13,6 +13,7 @@ import { shareText, openWhatsAppChat } from '@/lib/share';
 import { watchPosition, clearWatch } from '@/lib/geolocation';
 import { Capacitor } from '@capacitor/core';
 import { RideLiveActivity } from '@/lib/ride-live-activity';
+import PullToRefresh from '@/components/PullToRefresh';
 
 // Grobe ETA-Schaetzung ohne zusaetzlichen Directions-API-Aufruf: ca. 30 km/h
 // Durchschnittsgeschwindigkeit im Ort angenommen (500m/Minute) - reicht fuer
@@ -93,6 +94,10 @@ export default function DriverDashboard() {
 
   const rideEndedRef = useRef(false);
   const gpsErrorShownRef = useRef(false);
+  // Das Info-Panel unten ist ein eigener Scroll-Container (overflow-y-auto),
+  // nicht die Seite selbst - PullToRefresh muss deshalb dessen scrollTop
+  // pruefen statt window.scrollY, das hier nie ueber 0 steigt.
+  const infoPanelRef = useRef<HTMLDivElement>(null);
   const liveActivityStartedRef = useRef(false);
   const lastLiveActivityUpdateRef = useRef(0);
   // Letzte an die Live Activity gesendeten Werte (ausser Mitfahrer-Zahl) -
@@ -494,9 +499,10 @@ export default function DriverDashboard() {
       </div>
 
       {/* INFO UNTEN */}
-      <div className="flex-1 p-6 -mt-6 rounded-t-3xl z-10 shadow-up overflow-y-auto pb-10" style={{ background: 'var(--app-surface2)' }}>
+      <div ref={infoPanelRef} className="flex-1 p-6 -mt-6 rounded-t-3xl z-10 shadow-up overflow-y-auto pb-10" style={{ background: 'var(--app-surface2)' }}>
         <div className="w-12 h-1 rounded-full mx-auto mb-6" style={{ background: 'var(--app-border)' }}></div>
 
+        <PullToRefresh onRefresh={() => window.location.reload()} scrollRef={infoPanelRef} contentClassName="">
         <div className="flex justify-between items-center mb-4">
           <h1 className="text-2xl font-bold" style={{ color: 'var(--app-text)' }}>Aktive Fahrt</h1>
           <span className="text-xs font-bold px-2 py-1 rounded-full animate-pulse" style={{ background: 'var(--app-emerald-dim)', color: 'var(--app-emerald)' }}>
@@ -649,6 +655,7 @@ export default function DriverDashboard() {
             <XCircle className="mr-2" size={18} /> Fahrt absagen
           </Button>
         </div>
+        </PullToRefresh>
 
       </div>
 
