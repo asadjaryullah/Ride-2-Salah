@@ -38,6 +38,16 @@ export default function MosqueDetector() {
       }
     }, (err) => {
       // GPS Fehler ignorieren wir stillschweigend im Hintergrund
+    }, {
+      // Ohne enableHighAccuracy greift das System teils auf eine grobe,
+      // zellfunk-/WLAN-basierte Ortung zurueck - drinnen (Gebetsraum) war
+      // der gemeldete Standort dadurch leicht 150m+ daneben, ein echter
+      // Besuch fiel faelschlich aus dem Radius. Das volle GPS braucht
+      // drinnen laenger, daher ein grosszuegigeres Timeout statt des
+      // Standardwerts.
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 0,
     });
   };
 
