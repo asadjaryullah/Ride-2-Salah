@@ -180,6 +180,17 @@ export default function LearnPage() {
   const swipeStartX = useRef(0);
   const swipeStartTime = useRef(0);
 
+  // Ziel fuer den Sprung von der Abschnitts-Kachel direkt zu den
+  // Lernkarten/zum Quiz, statt an gut zehn Kacheln vorbei scrollen zu
+  // muessen, um ueberhaupt etwas zum Lernen zu sehen.
+  const modeTabsRef = useRef<HTMLDivElement>(null);
+  const selectSection = (sec: string) => {
+    setSection(sec);
+    requestAnimationFrame(() => {
+      modeTabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
   // Quiz mode
   const [quizWords, setQuizWords] = useState<NamazWord[]>([]);
   const [quizIndex, setQuizIndex] = useState(0);
@@ -351,9 +362,13 @@ export default function LearnPage() {
           {/* Abschnitts-Uebersicht als Mosaik statt einer scrollenden Reihe
               gleich grosser Pillen - Kachelgroesse richtet sich nach der
               tatsaechlichen Wortanzahl (lange Abschnitte wie Al-Fatiha/
-              Taschahud volle Breite, die Drei-Wort-Abschnitte klein), und
-              die aktive Kachel klappt eine Wortvorschau auf statt auf eine
-              neue Seite zu wechseln. */}
+              Taschahud volle Breite, die Drei-Wort-Abschnitte klein).
+              Antippen waehlt den Abschnitt UND springt direkt zu den
+              Lernkarten darunter (siehe modeTabsRef) - eine fruehere
+              Wortvorschau direkt in der Kachel liess andere Kacheln in
+              derselben Reihe (Grid-Zeilen werden gleich hoch) leer und
+              gestreckt wirken, ohne dass man dadurch naeher an die
+              eigentlichen Karten kam. */}
           <div className="grid grid-cols-4 gap-2.5 mb-4">
             {sections.map(([sec, label]) => {
               const sw = words.filter(w => w.section === sec);
@@ -363,14 +378,13 @@ export default function LearnPage() {
               const span = sw.length >= 18 ? 'col-span-4' : sw.length <= 4 ? 'col-span-1' : 'col-span-2';
               const isSmall = span === 'col-span-1';
               const firstLetter = sw[0]?.arabic?.trim()?.[0] ?? '';
-              const previewWords = sw.slice(0, 6);
               const ringDeg = sw.length ? (learnedCount / sw.length) * 360 : 0;
 
               return (
                 <div
                   key={sec}
-                  onClick={() => setSection(sec)}
-                  className={`${span} rounded-2xl p-3 relative overflow-hidden cursor-pointer transition-colors`}
+                  onClick={() => selectSection(sec)}
+                  className={`${span} rounded-2xl p-3 relative overflow-hidden cursor-pointer transition-colors active:scale-[0.97]`}
                   style={{
                     touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
                     background: isActive ? 'var(--app-gold-dim)' : 'var(--app-card)',
@@ -427,30 +441,13 @@ export default function LearnPage() {
                     </div>
                     <span className="text-[9px] font-bold" style={{ color: 'var(--app-text2)' }}>{learnedCount}/{sw.length}</span>
                   </div>
-
-                  {isActive && !isSmall && previewWords.length > 0 && (
-                    <div
-                      className="relative z-10 flex gap-2 mt-2.5 overflow-x-auto pb-1"
-                      style={{
-                        WebkitMaskImage: 'linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent)',
-                        maskImage: 'linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent)',
-                      }}
-                    >
-                      {previewWords.map(w => (
-                        <div key={w.id} className="shrink-0 rounded-xl px-2.5 py-1.5 text-center" style={{ background: 'var(--app-surface2)', border: '1px solid var(--app-border)', minWidth: 54 }}>
-                          <p style={{ fontFamily: 'var(--font-amiri)', fontSize: 15, direction: 'rtl', color: 'var(--app-text)' }}>{w.arabic}</p>
-                          <p className="text-[8px] mt-0.5 truncate" style={{ color: 'var(--app-text3)', maxWidth: 54 }}>{w.german}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
               );
             })}
           </div>
 
           {/* Mode Tabs */}
-          <div className="flex gap-2 mb-5 p-1 rounded-2xl" style={{ background: 'var(--app-surface2)', border: '1px solid var(--app-border)' }}>
+          <div ref={modeTabsRef} className="flex gap-2 mb-5 p-1 rounded-2xl" style={{ background: 'var(--app-surface2)', border: '1px solid var(--app-border)', scrollMarginTop: '1rem' }}>
             {([
               { id: 'learn' as const, label: 'Lernen', Icon: BookOpen },
               { id: 'quiz' as const, label: 'Quiz', Icon: GraduationCap },
