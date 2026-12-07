@@ -237,6 +237,99 @@ private func fetchActivePrayer(accessToken: String) async throws -> PrayerTimeRo
     }
 }
 
+private struct MosqueEventRow: Decodable {
+    let id: String
+    let title: String
+    let event_date: String
+    let event_end_date: String?
+}
+
+private let eventISOFormatter: ISO8601DateFormatter = {
+    let f = ISO8601DateFormatter()
+    f.formatOptions = [.withInternetDateTime]
+    return f
+}()
+
+private func parseEventDate(_ s: String) -> Date? {
+    if let d = eventISOFormatter.date(from: s) { return d }
+    let withFraction = ISO8601DateFormatter()
+    withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return withFraction.date(from: s)
+}
+
+// +-30 Minuten Vorlauf vor Terminbeginn, danach bis zum hinterlegten Ende
+// oder pauschal 2 Stunden, falls keins gesetzt ist - gleiche Logik wie
+// MosqueDetector.tsx (handleEventAttendance).
+private let eventLeadSeconds: TimeInterval = 30 * 60
+private let eventDefaultDurationSeconds: TimeInterval = 2 * 60 * 60
+
+private func fetchActiveEvent(accessToken: String) async throws -> MosqueEventRow? {
+    let now = Date()
+    let dayStart = Calendar.current.startOfDay(for: now)
+    let windowStart = dayStart.addingTimeInterval(-24 * 60 * 60)
+    let windowEnd = dayStart.addingTimeInterval(24 * 60 * 60 - 1)
+
+    var components = URLComponents(string: "\(SupabaseConfig.baseURL)/rest/v1/mosque_events")!
+    components.queryItems = [
+        URLQueryItem(name: "select", value: "id,title,event_date,event_end_date"),
+        URLQueryItem(name: "event_date", value: "gte.\(eventISOFormatter.string(from: windowStart))"),
+        URLQueryItem(name: "event_date", value: "lte.\(eventISOFormatter.string(from: windowEnd))"),
+    ]
+    var request = URLRequest(url: components.url!)
+    request.setValue(SupabaseConfig.anonKey, forHTTPHeaderField: "apikey")
+    request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+    let (data, _) = try await URLSession.shared.data(for: request)
+    let rows = try JSONDecoder().decode([MosqueEventRow].self, from: data)
+
+    return rows.first { row in
+        guard let start = parseEventDate(row.event_date) else { return false }
+        let end = row.event_end_date.flatMap(parseEventDate) ?? start.addingTimeInterval(eventDefaultDurationSeconds)
+        return now >= start.addingTimeInterval(-eventLeadSeconds) && now <= end
+    }
+}
+
+private func hasExistingEventVisit(userId: String, eventId: String, accessToken: String) async throws -> Bool {
+    var components = URLComponents(string: "\(SupabaseConfig.baseURL)/rest/v1/event_visits")!
+    components.queryItems = [
+        URLQueryItem(name: "select", value: "id"),
+        URLQueryItem(name: "user_id", value: "eq.\(userId)"),
+        URLQueryItem(name: "event_id", value: "eq.\(eventId)"),
+    ]
+    var request = URLRequest(url: components.url!)
+    request.setValue(SupabaseConfig.anonKey, forHTTPHeaderField: "apikey")
+    request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+    let (data, _) = try await URLSession.shared.data(for: request)
+    let rows = try JSONDecoder().decode([IdRow].self, from: data)
+    return !rows.isEmpty
+}
+
+private func insertEventVisit(userId: String, eventId: String, accessToken: String) async throws -> Bool {
+    var components = URLComponents(string: "\(SupabaseConfig.baseURL)/rest/v1/event_visits")!
+    components.queryItems = [URLQueryItem(name: "on_conflict", value: "user_id,event_id")]
+    var request = URLRequest(url: components.url!)
+    request.httpMethod = "POST"
+    request.setValue(SupabaseConfig.anonKey, forHTTPHeaderField: "apikey")
+    request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.setValue("return=minimal,resolution=ignore-duplicates", forHTTPHeaderField: "Prefer")
+    let body: [String: Any] = ["user_id": userId, "event_id": eventId]
+    request.httpBody = try JSONSerialization.data(withJSONObject: body)
+    let (_, response) = try await URLSession.shared.data(for: request)
+    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+    return status == 201 || status == 200 || status == 204
+}
+
+private func notifyEventAttendance(title: String) {
+    let content = UNMutableNotificationContent()
+    content.title = "Termin-Teilnahme erfasst"
+    content.body = "\(title) wurde in deine Statistik eingetragen."
+    content.sound = .default
+    UNUserNotificationCenter.current().add(
+        UNNotificationRequest(identifier: "event-auto-\(Date().timeIntervalSince1970)", content: content, trigger: nil),
+        withCompletionHandler: nil
+    )
+}
+
 private func hasExistingVisit(userId: String, prayerName: String, date: String, accessToken: String) async throws -> Bool {
     var components = URLComponents(string: "\(SupabaseConfig.baseURL)/rest/v1/mosque_visits")!
     components.queryItems = [
@@ -324,29 +417,41 @@ private func attemptAutomaticArrivalLogging() {
         }
 
         do {
-            guard let prayer = try await fetchActivePrayer(accessToken: session.accessToken) else {
-                return // Gerade kein Gebet in Reichweite - nichts zu tun, keine Benachrichtigung noetig.
-            }
-            let date = isoDateBerlin(Date())
+            if let prayer = try await fetchActivePrayer(accessToken: session.accessToken) {
+                let date = isoDateBerlin(Date())
 
-            // Frueher wurde hier zusaetzlich geprueft, ob der Nutzer fuer
-            // dieses Gebet bereits eine Fahrt als Fahrer hatte, und der
-            // Eintrag dann uebersprungen - in der Annahme, die Fahrt belege
-            // die Anwesenheit schon. Das stimmt nicht zuverlaessig (z.B. nur
-            // abgesetzt, nicht selbst mitgegangen); /profile zaehlt
-            // mosque_visits jetzt als alleinige Quelle fuer Anwesenheit, ein
-            // GPS-bestaetigter Besuch muss daher immer eingetragen werden.
-            if try await hasExistingVisit(userId: session.userId, prayerName: prayer.name, date: date, accessToken: session.accessToken) {
-                return
-            }
-
-            if try await insertMosqueVisit(userId: session.userId, prayerName: prayer.name, date: date, accessToken: session.accessToken) {
-                notifyAutoArrival(prayerName: prayer.name)
+                // Frueher wurde hier zusaetzlich geprueft, ob der Nutzer fuer
+                // dieses Gebet bereits eine Fahrt als Fahrer hatte, und der
+                // Eintrag dann uebersprungen - in der Annahme, die Fahrt belege
+                // die Anwesenheit schon. Das stimmt nicht zuverlaessig (z.B. nur
+                // abgesetzt, nicht selbst mitgegangen); /profile zaehlt
+                // mosque_visits jetzt als alleinige Quelle fuer Anwesenheit, ein
+                // GPS-bestaetigter Besuch muss daher immer eingetragen werden.
+                if try await hasExistingVisit(userId: session.userId, prayerName: prayer.name, date: date, accessToken: session.accessToken) == false {
+                    if try await insertMosqueVisit(userId: session.userId, prayerName: prayer.name, date: date, accessToken: session.accessToken) {
+                        notifyAutoArrival(prayerName: prayer.name)
+                    }
+                }
             }
         } catch {
             // Netzwerkfehler o.ae. - still scheitern, der naechste
             // Standort-Trigger (Region oder signifikantes Update) kann es
             // erneut versuchen, ohne den Nutzer mit Fehlermeldungen zu stoeren.
+        }
+
+        // Unabhaengig von der Gebetszeiten-Erfassung oben: ein Tanzeem-Termin
+        // kann ausserhalb jeder Gebetszeit liegen, deshalb eigener,
+        // getrennter Versuch statt einer Abhaengigkeit vom Gebets-Ergebnis.
+        do {
+            if let event = try await fetchActiveEvent(accessToken: session.accessToken) {
+                if try await hasExistingEventVisit(userId: session.userId, eventId: event.id, accessToken: session.accessToken) == false {
+                    if try await insertEventVisit(userId: session.userId, eventId: event.id, accessToken: session.accessToken) {
+                        notifyEventAttendance(title: event.title)
+                    }
+                }
+            }
+        } catch {
+            // Siehe oben - still scheitern, naechster Standort-Trigger versucht es erneut.
         }
     }
 }
