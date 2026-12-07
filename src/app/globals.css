@@ -183,6 +183,14 @@
      Standard-Weiss, sichtbar genau unter Dynamic Island/Notch. */
   html {
     background-color: var(--app-bg);
+    /* Unterbindet das elastische Ueberziehen ueber Seitenanfang/-ende
+       hinaus direkt an der Quelle (Browser-Ebene), statt nur die Flaeche
+       dahinter richtig einzufaerben - verhindert so von vornherein, dass
+       man "zu weit" nach oben oder unten ziehen kann. Ergaenzt
+       webView.scrollView.bounces = false auf der nativen Seite
+       (MainViewController.swift), das nur die aeusserste UIScrollView
+       betrifft. */
+    overscroll-behavior-y: none;
   }
   body {
     font-family: var(--font-jakarta, 'Plus Jakarta Sans'), sans-serif;
@@ -190,6 +198,7 @@
     color: var(--app-text);
     transition: background-color 0.4s ease, color 0.3s ease;
     min-height: 100vh;
+    overscroll-behavior-y: none;
   }
 }
 
