@@ -34,6 +34,7 @@ export default function MosqueDetector() {
       // 1. Bin ich in der Moschee? (Radius 150m)
       if (distance < 150) {
         await handleMosqueArrival();
+        await handleEventAttendance();
       }
     }, (err) => {
       // GPS Fehler ignorieren wir stillschweigend im Hintergrund
@@ -108,6 +109,64 @@ export default function MosqueDetector() {
         // Zur Checkliste leiten
         router.push('/arrival');
       }
+    }
+  };
+
+  /* Erfasst Anwesenheit bei einem Tanzeem-Termin (mosque_events), ganz
+     unabhaengig von der Gebetszeiten-Erkennung oben - ein Termin kann
+     ausserhalb jeder Gebetszeit liegen. +-30 Minuten Vorlauf vor dem
+     Start (man ist typischerweise etwas frueher da), danach bis zum
+     angegebenen Ende oder, falls keins hinterlegt ist, pauschal 2
+     Stunden - die meisten Tanzeem-Termine dauern nicht laenger. */
+  const EVENT_LEAD_MIN = 30;
+  const EVENT_DEFAULT_DURATION_MIN = 120;
+
+  const handleEventAttendance = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const now = new Date();
+    const dayStart = new Date(now); dayStart.setHours(0, 0, 0, 0);
+    const windowEnd = new Date(now); windowEnd.setHours(23, 59, 59, 999);
+    // Auch Termine beruecksichtigen, die gestern begonnen haben (z.B. spaetabends)
+    const windowStart = new Date(dayStart.getTime() - 24 * 60 * 60 * 1000);
+
+    const { data: events } = await supabase
+      .from('mosque_events')
+      .select('id,title,event_date,event_end_date')
+      .gte('event_date', windowStart.toISOString())
+      .lte('event_date', windowEnd.toISOString());
+    if (!events) return;
+
+    const activeEvent = events.find(e => {
+      const start = new Date(e.event_date).getTime();
+      const end = e.event_end_date
+        ? new Date(e.event_end_date).getTime()
+        : start + EVENT_DEFAULT_DURATION_MIN * 60_000;
+      return now.getTime() >= start - EVENT_LEAD_MIN * 60_000 && now.getTime() <= end;
+    });
+    if (!activeEvent) return;
+
+    const { data: existingVisit } = await supabase
+      .from('event_visits')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('event_id', activeEvent.id)
+      .maybeSingle();
+    if (existingVisit) return;
+
+    const { error } = await supabase.from('event_visits').upsert({
+      user_id: user.id,
+      event_id: activeEvent.id,
+    }, { onConflict: 'user_id,event_id', ignoreDuplicates: true });
+
+    if (error) {
+      console.error('❌ event_visits upsert fehlgeschlagen:', error.message);
+      return;
+    }
+
+    if (Notification.permission === 'granted') {
+      new Notification("Termin-Teilnahme erfasst", { body: `${activeEvent.title} wurde in deine Statistik eingetragen.` });
     }
   };
 
