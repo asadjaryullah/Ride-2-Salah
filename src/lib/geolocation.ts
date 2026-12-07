@@ -10,10 +10,11 @@ import { Geolocation } from '@capacitor/geolocation';
    damit die Aufrufstellen selbst unveraendert bleiben koennen. */
 export function getCurrentPosition(
   onSuccess: (position: GeolocationPosition) => void,
-  onError?: (error: GeolocationPositionError) => void
+  onError?: (error: GeolocationPositionError) => void,
+  options?: PositionOptions
 ) {
   if (Capacitor.isNativePlatform()) {
-    Geolocation.getCurrentPosition()
+    Geolocation.getCurrentPosition(options ?? {})
       .then((pos) => onSuccess(pos as unknown as GeolocationPosition))
       .catch((err) => {
         onError?.({
@@ -26,7 +27,7 @@ export function getCurrentPosition(
       });
     return;
   }
-  navigator.geolocation.getCurrentPosition(onSuccess, onError);
+  navigator.geolocation.getCurrentPosition(onSuccess, onError, options);
 }
 
 /* Fuer die Live-Standortverfolgung waehrend einer Fahrt (driver/dashboard).
