@@ -60,9 +60,18 @@ export default function MosqueDetector() {
     });
 
     if (activePrayer) {
-      // 3. Haben wir das heute schon geloggt? (Egal ob Fahrt oder Visit)
-      
-      // Check Visits
+      // 3. Haben wir diesen Besuch heute schon geloggt?
+      //
+      // Frueher wurde hier zusaetzlich geprueft, ob der Nutzer fuer dieses
+      // Gebet bereits eine Fahrt als Fahrer hatte, und der Eintrag dann
+      // uebersprungen - in der Annahme, die Fahrt belege die Anwesenheit
+      // schon. Das stimmt aber nicht: eine abgeschlossene Fahrt heisst nur,
+      // dass man sie manuell beendet hat, nicht dass man selbst in der
+      // Moschee war (z.B. nur abgesetzt und nicht mitgegangen). Die
+      // Statistik auf /profile zaehlt mosque_visits als einzige Quelle fuer
+      // tatsaechliche Anwesenheit - ein GPS-bestaetigter Besuch muss daher
+      // IMMER eingetragen werden, auch wenn an dem Tag zusaetzlich eine
+      // Fahrt existiert.
       const { data: existingVisit } = await supabase
         .from('mosque_visits')
         .select('*')
@@ -71,18 +80,8 @@ export default function MosqueDetector() {
         .eq('prayer_name', activePrayer.name)
         .maybeSingle();
 
-      // Check Fahrten (Falls er Fahrer war)
-      // rides.prayer_id speichert lowercase Namen wie "fajr", nicht UUIDs
-      const { data: existingRide } = await supabase
-        .from('rides')
-        .select('id')
-        .eq('driver_id', user.id)
-        .eq('ride_date', today)
-        .eq('prayer_id', activePrayer.name.toLowerCase())
-        .maybeSingle();
-
-      // Wenn noch NICHTS da ist -> Eintragen!
-      if (!existingVisit && !existingRide) {
+      // Wenn noch nichts da ist -> Eintragen!
+      if (!existingVisit) {
 
         // upsert verhindert Race-Condition bei Doppelklick - setzt einen
         // passenden UNIQUE-Constraint auf (user_id, prayer_name, visit_date)
