@@ -368,6 +368,7 @@ export default function ProfilePage() {
 function StatsTab() {
   const [loading, setLoading] = useState(true);
   const [allRides, setAllRides] = useState<any[]>([]);
+  const [eventVisits, setEventVisits] = useState<{ date: string }[]>([]);
   const [viewDate, setViewDate] = useState(new Date());
 
   useEffect(() => {
@@ -400,6 +401,12 @@ function StatsTab() {
         role: driverDates.has(date) ? ('driver' as const) : passengerDates.has(date) ? ('passenger' as const) : ('walk-in' as const),
       }));
 
+      // Termin-Anwesenheit (Tanzeem-Events) separat gezaehlt, nicht mit in
+      // "Gebete" gemischt - ein Termin ist kein Gebet, auch wenn beides
+      // GPS-bestaetigte Anwesenheit ist.
+      const { data: eventVisitData } = await supabase.from('event_visits').select('visit_date').eq('user_id', user.id);
+      setEventVisits((eventVisitData ?? []).map(v => ({ date: v.visit_date })));
+
       setAllRides(confirmedVisits);
       setLoading(false);
     };
@@ -425,6 +432,11 @@ function StatsTab() {
   const driverCount = currentMonthRides.filter(r => r.role === 'driver').length;
   const passengerCount = currentMonthRides.filter(r => r.role === 'passenger').length;
   const walkInCount = currentMonthRides.filter(r => r.role === 'walk-in').length;
+
+  const eventCount = eventVisits.filter(v => {
+    const [y, m] = v.date.split('-');
+    return parseInt(y) === year && parseInt(m) === month + 1;
+  }).length;
 
   const getDailyCount = (day: number) => {
     const dayStr = day.toString().padStart(2, '0');
@@ -455,7 +467,7 @@ function StatsTab() {
         <div className="p-3 rounded-full relative z-10" style={{ background: 'var(--app-gold-dim)', color: 'var(--app-gold)' }}><TrendingUp size={32} /></div>
       </Card>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3">
         <div className="p-4 flex flex-col items-center justify-center gap-2 rounded-2xl shadow-sm" style={{ background: 'var(--app-card)', border: '1px solid var(--app-border)' }}>
           <div className="p-2 rounded-full" style={{ background: 'var(--app-gold-dim)', color: 'var(--app-gold)' }}><Car size={18} /></div>
           <span className="text-2xl font-black" style={{ color: 'var(--app-text)' }}>{driverCount}</span>
@@ -470,6 +482,11 @@ function StatsTab() {
           <div className="p-2 rounded-full" style={{ background: 'var(--app-emerald-dim)', color: 'var(--app-emerald)' }}><Footprints size={18} /></div>
           <span className="text-2xl font-black" style={{ color: 'var(--app-text)' }}>{walkInCount}</span>
           <span className="text-[10px] uppercase font-bold tracking-wide" style={{ color: 'var(--app-text3)' }}>Besucher</span>
+        </div>
+        <div className="p-4 flex flex-col items-center justify-center gap-2 rounded-2xl shadow-sm" style={{ background: 'var(--app-card)', border: '1px solid var(--app-border)' }}>
+          <div className="p-2 rounded-full" style={{ background: 'rgba(167,139,250,0.14)', color: '#a78bfa' }}><Calendar size={18} /></div>
+          <span className="text-2xl font-black" style={{ color: 'var(--app-text)' }}>{eventCount}</span>
+          <span className="text-[10px] uppercase font-bold tracking-wide" style={{ color: 'var(--app-text3)' }}>Termine</span>
         </div>
       </div>
 
