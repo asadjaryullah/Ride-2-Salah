@@ -348,29 +348,103 @@ export default function LearnPage() {
 
       {mode !== 'manage' && (
         <>
-          {/* Section Tabs */}
-          <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
+          {/* Abschnitts-Uebersicht als Mosaik statt einer scrollenden Reihe
+              gleich grosser Pillen - Kachelgroesse richtet sich nach der
+              tatsaechlichen Wortanzahl (lange Abschnitte wie Al-Fatiha/
+              Taschahud volle Breite, die Drei-Wort-Abschnitte klein), und
+              die aktive Kachel klappt eine Wortvorschau auf statt auf eine
+              neue Seite zu wechseln. */}
+          <div className="grid grid-cols-4 gap-2.5 mb-4">
             {sections.map(([sec, label]) => {
               const sw = words.filter(w => w.section === sec);
-              const learned = sw.filter(w => progress[w.id]?.learned).length;
+              const learnedCount = sw.filter(w => progress[w.id]?.learned).length;
+              const isActive = section === sec;
+              const done = sw.length > 0 && learnedCount === sw.length;
+              const span = sw.length >= 18 ? 'col-span-4' : sw.length <= 4 ? 'col-span-1' : 'col-span-2';
+              const isSmall = span === 'col-span-1';
+              const firstLetter = sw[0]?.arabic?.trim()?.[0] ?? '';
+              const previewWords = sw.slice(0, 6);
+              const ringDeg = sw.length ? (learnedCount / sw.length) * 360 : 0;
+
               return (
-                <button
+                <div
                   key={sec}
                   onClick={() => setSection(sec)}
-                  className="rounded-2xl px-4 py-2.5 text-left shrink-0 transition-colors active:scale-[0.96]"
+                  className={`${span} rounded-2xl p-3 relative overflow-hidden cursor-pointer transition-colors`}
                   style={{
                     touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
-                    background: section === sec ? 'var(--app-text)' : 'var(--app-card)',
-                    border: `1px solid ${section === sec ? 'var(--app-text)' : 'var(--app-border)'}`,
+                    background: isActive ? 'var(--app-gold-dim)' : 'var(--app-card)',
+                    border: `1px solid ${isActive ? 'var(--app-gold)' : 'var(--app-border)'}`,
                   }}
                 >
-                  <p className="text-sm font-bold" style={{ color: section === sec ? 'var(--app-bg)' : 'var(--app-text3)' }}>
-                    {label}
-                  </p>
-                  <p className="text-[10px] mt-0.5 font-semibold" style={{ color: section === sec ? 'color-mix(in srgb, var(--app-bg) 60%, transparent)' : 'var(--app-text3)' }}>
-                    {learned}/{sw.length} gelernt
-                  </p>
-                </button>
+                  {/* Maskierte Hintergrund-Glyphe - dasselbe Motiv in jeder
+                      Kachel, zum Rand hin ausgeblendet statt hart abgeschnitten. */}
+                  {firstLetter && (
+                    <span
+                      className="absolute pointer-events-none select-none leading-none"
+                      style={{
+                        right: -6, bottom: -14, fontSize: isSmall ? 34 : 54,
+                        fontFamily: 'var(--font-amiri)', color: 'var(--app-gold)', opacity: 0.1,
+                        WebkitMaskImage: 'linear-gradient(135deg, black, transparent 70%)',
+                        maskImage: 'linear-gradient(135deg, black, transparent 70%)',
+                      }}
+                    >
+                      {firstLetter}
+                    </span>
+                  )}
+
+                  <div className="relative z-10 flex items-center justify-between gap-1.5">
+                    <span className={`font-extrabold truncate ${isSmall ? 'text-[10px]' : 'text-xs'}`} style={{ color: 'var(--app-text)' }}>
+                      {label}
+                    </span>
+                    {/* Icon-Swap mit Weichzeichner statt hartem Schnitt, sobald
+                        der Abschnitt komplett gelernt ist. */}
+                    <span className="relative w-5 h-5 shrink-0">
+                      <span
+                        className="absolute inset-0 flex items-center justify-center rounded-full text-[9px] font-bold transition-all duration-300"
+                        style={{
+                          background: 'var(--app-surface2)', border: '1.5px solid var(--app-border)', color: 'var(--app-text3)',
+                          opacity: done ? 0 : 1, filter: done ? 'blur(5px)' : 'none', transform: done ? 'scale(0.6)' : 'scale(1)',
+                        }}
+                      >
+                        {sw.length}
+                      </span>
+                      <span
+                        className="absolute inset-0 flex items-center justify-center rounded-full text-[10px] font-bold transition-all duration-300"
+                        style={{
+                          background: 'var(--app-emerald)', color: '#fff',
+                          opacity: done ? 1 : 0, filter: done ? 'none' : 'blur(5px)', transform: done ? 'scale(1)' : 'scale(0.6)',
+                        }}
+                      >
+                        ✓
+                      </span>
+                    </span>
+                  </div>
+
+                  <div className="relative z-10 flex items-center gap-1.5 mt-2.5">
+                    <div className="relative w-5 h-5 rounded-full shrink-0" style={{ background: `conic-gradient(var(--app-gold) ${ringDeg}deg, var(--app-border) 0deg)` }}>
+                      <div className="absolute inset-[3px] rounded-full" style={{ background: isActive ? 'var(--app-gold-dim)' : 'var(--app-card)' }} />
+                    </div>
+                    <span className="text-[9px] font-bold" style={{ color: 'var(--app-text2)' }}>{learnedCount}/{sw.length}</span>
+                  </div>
+
+                  {isActive && !isSmall && previewWords.length > 0 && (
+                    <div
+                      className="relative z-10 flex gap-2 mt-2.5 overflow-x-auto pb-1"
+                      style={{
+                        WebkitMaskImage: 'linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent)',
+                        maskImage: 'linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent)',
+                      }}
+                    >
+                      {previewWords.map(w => (
+                        <div key={w.id} className="shrink-0 rounded-xl px-2.5 py-1.5 text-center" style={{ background: 'var(--app-surface2)', border: '1px solid var(--app-border)', minWidth: 54 }}>
+                          <p style={{ fontFamily: 'var(--font-amiri)', fontSize: 15, direction: 'rtl', color: 'var(--app-text)' }}>{w.arabic}</p>
+                          <p className="text-[8px] mt-0.5 truncate" style={{ color: 'var(--app-text3)', maxWidth: 54 }}>{w.german}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
