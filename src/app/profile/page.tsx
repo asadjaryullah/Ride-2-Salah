@@ -375,23 +375,32 @@ function StatsTab() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setLoading(false); return; }
 
+      // mosque_visits ist die einzige Quelle fuer tatsaechliche Anwesenheit
+      // (GPS-bestaetigt, siehe MosqueDetector.tsx/MosqueGeofencePlugin.swift)
+      // - eine abgeschlossene Fahrt oder Buchung allein zaehlt NICHT mehr
+      // automatisch als Besuch, weil sie das nicht zuverlaessig belegt (z.B.
+      // nur abgesetzt, nicht selbst mitgegangen). Fahrer/Mitfahrer dienen nur
+      // noch dazu, einen bestaetigten Besuchstag zusaetzlich zu beschriften.
+      const { data: visitData } = await supabase.from('mosque_visits').select('visit_date').eq('user_id', user.id);
+      const visitDates = new Set((visitData ?? []).map(v => v.visit_date));
+
       const { data: driverData } = await supabase.from('rides').select('ride_date').eq('driver_id', user.id).eq('status', 'completed');
-      const driverRides = driverData?.map(r => ({ date: r.ride_date, role: 'driver' as const })) || [];
+      const driverDates = new Set((driverData ?? []).map(r => r.ride_date));
 
       const { data: myBookings } = await supabase.from('bookings').select('ride_id').eq('passenger_id', user.id);
-      let passengerRides: any[] = [];
+      let passengerDates = new Set<string>();
       if (myBookings?.length) {
         const rideIds = myBookings.map(b => b.ride_id);
         const { data: completedRides } = await supabase.from('rides').select('ride_date').in('id', rideIds).eq('status', 'completed');
-        passengerRides = completedRides?.map(r => ({ date: r.ride_date, role: 'passenger' as const })) || [];
+        passengerDates = new Set((completedRides ?? []).map(r => r.ride_date));
       }
 
-      // Walk-in = automatisch per GPS erkannte Moschee-Anwesenheit, siehe
-      // MosqueDetector.tsx -> mosque_visits.
-      const { data: visitData } = await supabase.from('mosque_visits').select('visit_date').eq('user_id', user.id);
-      const walkInRides = visitData?.map(v => ({ date: v.visit_date, role: 'walk-in' as const })) || [];
+      const confirmedVisits = Array.from(visitDates).map(date => ({
+        date,
+        role: driverDates.has(date) ? ('driver' as const) : passengerDates.has(date) ? ('passenger' as const) : ('walk-in' as const),
+      }));
 
-      setAllRides([...driverRides, ...passengerRides, ...walkInRides]);
+      setAllRides(confirmedVisits);
       setLoading(false);
     };
     load();
