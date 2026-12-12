@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useTransitionRouter } from 'next-view-transitions';
 import { supabase } from '@/lib/supabase';
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import {
   User, Phone, Save, Loader2, Calendar, BadgeInfo, Lock, MessageSquareWarning, List, LogOut,
-  Settings, BarChart2, TrendingUp, Car, Footprints, ChevronLeft, ChevronRight, ChevronDown, Sparkles,
+  Settings, BarChart2, TrendingUp, Car, Footprints, ChevronLeft, ChevronRight, Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -389,7 +389,16 @@ function StatsTab() {
   const [eventVisits, setEventVisits] = useState<{ date: string }[]>([]);
   const [zikrDays, setZikrDays] = useState<{ date: string }[]>([]);
   const [learnedWordCount, setLearnedWordCount] = useState(0);
-  const [showCalendar, setShowCalendar] = useState(false);
+  // Ziel-Ringe und Kalenderansicht als zwei Seiten einer wischbaren
+  // Karte statt eines Pfeils zum Auf-/Zuklappen - "Kalender neben den
+  // Ringen", nicht darunter versteckt.
+  const [statsPage, setStatsPage] = useState(0);
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const handleCarouselScroll = () => {
+    const el = carouselRef.current;
+    if (!el || el.clientWidth === 0) return;
+    setStatsPage(Math.round(el.scrollLeft / el.clientWidth));
+  };
   const [viewDate, setViewDate] = useState(new Date());
 
   useEffect(() => {
@@ -518,34 +527,96 @@ function StatsTab() {
         <div className="p-3 rounded-full relative z-10" style={{ background: 'var(--app-gold-dim)', color: 'var(--app-gold)' }}><TrendingUp size={32} /></div>
       </Card>
 
-      <div className="p-5 rounded-3xl flex flex-col items-center gap-4 shadow-sm" style={{ background: 'var(--app-card)', border: '1px solid var(--app-border)' }}>
-        <svg width="140" height="140" viewBox="0 0 120 120" style={{ transform: 'rotate(-90deg)' }}>
-          <circle cx="60" cy="60" r={RING_R_OUTER} fill="none" stroke="var(--app-surface2)" strokeWidth="9" />
-          <circle cx="60" cy="60" r={RING_R_OUTER} fill="none" stroke="var(--app-emerald)" strokeWidth="9" strokeLinecap="round"
-            strokeDasharray={ringDash(totalCount, VISIT_GOAL, RING_C_OUTER)} style={{ transition: 'stroke-dasharray 0.6s cubic-bezier(0.23,1,0.32,1)' }} />
-          <circle cx="60" cy="60" r={RING_R_MID} fill="none" stroke="var(--app-surface2)" strokeWidth="9" />
-          <circle cx="60" cy="60" r={RING_R_MID} fill="none" stroke="var(--app-rose)" strokeWidth="9" strokeLinecap="round"
-            strokeDasharray={ringDash(zikrDayCount, ZIKR_GOAL, RING_C_MID)} style={{ transition: 'stroke-dasharray 0.6s cubic-bezier(0.23,1,0.32,1)' }} />
-          <circle cx="60" cy="60" r={RING_R_INNER} fill="none" stroke="var(--app-surface2)" strokeWidth="9" />
-          <circle cx="60" cy="60" r={RING_R_INNER} fill="none" stroke="var(--app-blue)" strokeWidth="9" strokeLinecap="round"
-            strokeDasharray={ringDash(learnedWordCount, LEARN_GOAL, RING_C_INNER)} style={{ transition: 'stroke-dasharray 0.6s cubic-bezier(0.23,1,0.32,1)' }} />
-        </svg>
-        <div className="w-full flex flex-col gap-2.5">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: 'var(--app-emerald)' }} />
-            <span className="flex-1 text-sm font-semibold" style={{ color: 'var(--app-text)' }}>Moschee-Besuche</span>
-            <span className="text-sm font-bold tabular-nums" style={{ color: 'var(--app-emerald)' }}>{totalCount}/{VISIT_GOAL}</span>
+      <div>
+        <div
+          ref={carouselRef}
+          onScroll={handleCarouselScroll}
+          className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar"
+          style={{ scrollbarWidth: 'none' }}
+        >
+          <div className="shrink-0 snap-start w-full px-0.5">
+            <div className="p-5 rounded-3xl flex flex-col items-center gap-4 shadow-sm" style={{ background: 'var(--app-card)', border: '1px solid var(--app-border)' }}>
+              <svg width="140" height="140" viewBox="0 0 120 120" style={{ transform: 'rotate(-90deg)' }}>
+                <circle cx="60" cy="60" r={RING_R_OUTER} fill="none" stroke="var(--app-surface2)" strokeWidth="9" />
+                <circle cx="60" cy="60" r={RING_R_OUTER} fill="none" stroke="var(--app-emerald)" strokeWidth="9" strokeLinecap="round"
+                  strokeDasharray={ringDash(totalCount, VISIT_GOAL, RING_C_OUTER)} style={{ transition: 'stroke-dasharray 0.6s cubic-bezier(0.23,1,0.32,1)' }} />
+                <circle cx="60" cy="60" r={RING_R_MID} fill="none" stroke="var(--app-surface2)" strokeWidth="9" />
+                <circle cx="60" cy="60" r={RING_R_MID} fill="none" stroke="var(--app-rose)" strokeWidth="9" strokeLinecap="round"
+                  strokeDasharray={ringDash(zikrDayCount, ZIKR_GOAL, RING_C_MID)} style={{ transition: 'stroke-dasharray 0.6s cubic-bezier(0.23,1,0.32,1)' }} />
+                <circle cx="60" cy="60" r={RING_R_INNER} fill="none" stroke="var(--app-surface2)" strokeWidth="9" />
+                <circle cx="60" cy="60" r={RING_R_INNER} fill="none" stroke="var(--app-blue)" strokeWidth="9" strokeLinecap="round"
+                  strokeDasharray={ringDash(learnedWordCount, LEARN_GOAL, RING_C_INNER)} style={{ transition: 'stroke-dasharray 0.6s cubic-bezier(0.23,1,0.32,1)' }} />
+              </svg>
+              <div className="w-full flex flex-col gap-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: 'var(--app-emerald)' }} />
+                  <span className="flex-1 text-sm font-semibold" style={{ color: 'var(--app-text)' }}>Moschee-Besuche</span>
+                  <span className="text-sm font-bold tabular-nums" style={{ color: 'var(--app-emerald)' }}>{totalCount}/{VISIT_GOAL}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: 'var(--app-rose)' }} />
+                  <span className="flex-1 text-sm font-semibold" style={{ color: 'var(--app-text)' }}>Zikr-Tage</span>
+                  <span className="text-sm font-bold tabular-nums" style={{ color: 'var(--app-rose)' }}>{zikrDayCount}/{ZIKR_GOAL}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: 'var(--app-blue)' }} />
+                  <span className="flex-1 text-sm font-semibold" style={{ color: 'var(--app-text)' }}>Namaz Lernen</span>
+                  <span className="text-sm font-bold tabular-nums" style={{ color: 'var(--app-blue)' }}>{learnedWordCount}/{LEARN_GOAL}</span>
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: 'var(--app-rose)' }} />
-            <span className="flex-1 text-sm font-semibold" style={{ color: 'var(--app-text)' }}>Zikr-Tage</span>
-            <span className="text-sm font-bold tabular-nums" style={{ color: 'var(--app-rose)' }}>{zikrDayCount}/{ZIKR_GOAL}</span>
+
+          <div className="shrink-0 snap-start w-full px-0.5">
+            <div className="p-6 shadow-sm rounded-3xl h-full" style={{ background: 'var(--app-card)', border: '1px solid var(--app-border)' }}>
+              <div className="flex justify-between items-center mb-6">
+                <Button variant="ghost" size="icon" onClick={prevMonth} className="rounded-full"><ChevronLeft className="h-6 w-6" /></Button>
+                <div className="text-center">
+                  <h2 className="text-lg font-bold" style={{ color: 'var(--app-text)' }}>{monthName}</h2>
+                  <p className="text-xs font-bold uppercase" style={{ color: 'var(--app-text3)' }}>{year}</p>
+                </div>
+                <Button variant="ghost" size="icon" onClick={nextMonth} className="rounded-full"><ChevronRight className="h-6 w-6" /></Button>
+              </div>
+
+              <div className="grid grid-cols-7 gap-y-5 gap-x-1">
+                {['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(d => (
+                  <div key={d} className="text-center text-[10px] font-bold uppercase" style={{ color: 'var(--app-text3)' }}>{d}</div>
+                ))}
+                {Array.from({ length: startDay }).map((_, i) => (<div key={`empty-${i}`} />))}
+                {Array.from({ length: daysInMonth }).map((_, i) => {
+                  const dayNum = i + 1;
+                  const count = getDailyCount(dayNum);
+                  const todayD = new Date();
+                  const isToday = year === todayD.getFullYear() && month === todayD.getMonth() && dayNum === todayD.getDate();
+                  return (
+                    <div key={dayNum} className="flex flex-col items-center gap-0.5">
+                      <div
+                        className={`w-9 h-9 rounded-full flex items-center justify-center transition ${isToday ? 'ring-2 ring-offset-1' : ''}`}
+                        style={{ ...getRingStyle(count), ...(isToday ? { outline: '2px solid var(--app-text)', outlineOffset: '1px' } : {}) }}
+                      >
+                        <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shadow-sm" style={{ background: 'var(--app-card)', color: 'var(--app-text)' }}>{dayNum}</div>
+                      </div>
+                      <span className="text-[8px] font-medium h-2.5 leading-none" style={{ color: 'var(--app-text3)' }}>{count > 0 ? `${count}×` : ''}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: 'var(--app-blue)' }} />
-            <span className="flex-1 text-sm font-semibold" style={{ color: 'var(--app-text)' }}>Namaz Lernen</span>
-            <span className="text-sm font-bold tabular-nums" style={{ color: 'var(--app-blue)' }}>{learnedWordCount}/{LEARN_GOAL}</span>
-          </div>
+        </div>
+
+        <div className="flex justify-center items-center gap-1.5 mt-3">
+          {[0, 1].map(i => (
+            <span
+              key={i}
+              className="rounded-full transition-all"
+              style={{
+                width: statsPage === i ? '16px' : '6px',
+                height: '6px',
+                background: statsPage === i ? 'var(--app-text)' : 'var(--app-border)',
+              }}
+            />
+          ))}
         </div>
       </div>
 
@@ -577,53 +648,6 @@ function StatsTab() {
         </div>
       </div>
 
-      <div>
-        <button
-          onClick={() => setShowCalendar(v => !v)}
-          className="w-full p-4 rounded-2xl flex items-center justify-between shadow-sm active:opacity-70 transition-opacity"
-          style={{ background: 'var(--app-card)', border: '1px solid var(--app-border)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
-        >
-          <span className="text-sm font-bold" style={{ color: 'var(--app-text)' }}>Kalenderansicht</span>
-          <ChevronDown size={18} style={{ color: 'var(--app-text3)', transform: showCalendar ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease-out' }} />
-        </button>
-
-        {showCalendar && (
-          <div className="p-6 shadow-lg rounded-3xl mt-3 animate-in fade-in slide-in-from-top-2 duration-200" style={{ background: 'var(--app-card)', border: '1px solid var(--app-border)' }}>
-            <div className="flex justify-between items-center mb-6">
-              <Button variant="ghost" size="icon" onClick={prevMonth} className="rounded-full"><ChevronLeft className="h-6 w-6" /></Button>
-              <div className="text-center">
-                <h2 className="text-lg font-bold" style={{ color: 'var(--app-text)' }}>{monthName}</h2>
-                <p className="text-xs font-bold uppercase" style={{ color: 'var(--app-text3)' }}>{year}</p>
-              </div>
-              <Button variant="ghost" size="icon" onClick={nextMonth} className="rounded-full"><ChevronRight className="h-6 w-6" /></Button>
-            </div>
-
-            <div className="grid grid-cols-7 gap-y-5 gap-x-1">
-              {['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(d => (
-                <div key={d} className="text-center text-[10px] font-bold uppercase" style={{ color: 'var(--app-text3)' }}>{d}</div>
-              ))}
-              {Array.from({ length: startDay }).map((_, i) => (<div key={`empty-${i}`} />))}
-              {Array.from({ length: daysInMonth }).map((_, i) => {
-                const dayNum = i + 1;
-                const count = getDailyCount(dayNum);
-                const todayD = new Date();
-                const isToday = year === todayD.getFullYear() && month === todayD.getMonth() && dayNum === todayD.getDate();
-                return (
-                  <div key={dayNum} className="flex flex-col items-center gap-0.5">
-                    <div
-                      className={`w-9 h-9 rounded-full flex items-center justify-center transition ${isToday ? 'ring-2 ring-offset-1' : ''}`}
-                      style={{ ...getRingStyle(count), ...(isToday ? { outline: '2px solid var(--app-text)', outlineOffset: '1px' } : {}) }}
-                    >
-                      <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shadow-sm" style={{ background: 'var(--app-card)', color: 'var(--app-text)' }}>{dayNum}</div>
-                    </div>
-                    <span className="text-[8px] font-medium h-2.5 leading-none" style={{ color: 'var(--app-text3)' }}>{count > 0 ? `${count}×` : ''}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
     </div>
   );
 }
