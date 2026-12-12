@@ -216,8 +216,11 @@ private func isoDateBerlin(_ date: Date) -> String {
 
 /* Gleiche Fenster-Logik wie MosqueDetector.tsx: +-45 Minuten um die
    aktuelle (Geraete-lokale) Uhrzeit, nicht fest auf Europe/Berlin - genau
-   wie now.getHours()/getMinutes() dort auch die Geraete-Zeitzone nutzt. */
-private func fetchActivePrayer(accessToken: String) async throws -> PrayerTimeRow? {
+   wie now.getHours()/getMinutes() dort auch die Geraete-Zeitzone nutzt.
+   Liefert ALLE Treffer, nicht nur den ersten - Dhuhr und Asr stehen z.B.
+   beide auf 13:30, war man real zu beiden da, wurde mit .first { } nur
+   Dhuhr erfasst, Asr nie erreicht. */
+private func fetchActivePrayers(accessToken: String) async throws -> [PrayerTimeRow] {
     let url = URL(string: "\(SupabaseConfig.baseURL)/rest/v1/prayer_times?select=name,time")!
     var request = URLRequest(url: url)
     request.setValue(SupabaseConfig.anonKey, forHTTPHeaderField: "apikey")
@@ -229,7 +232,7 @@ private func fetchActivePrayer(accessToken: String) async throws -> PrayerTimeRo
     let comps = Calendar.current.dateComponents([.hour, .minute], from: now)
     let currentMinutes = (comps.hour ?? 0) * 60 + (comps.minute ?? 0)
 
-    return rows.first { row in
+    return rows.filter { row in
         let parts = row.time.split(separator: ":").compactMap { Int($0) }
         guard parts.count == 2 else { return false }
         let prayerMinutes = parts[0] * 60 + parts[1]
@@ -417,9 +420,11 @@ private func attemptAutomaticArrivalLogging() {
         }
 
         do {
-            if let prayer = try await fetchActivePrayer(accessToken: session.accessToken) {
-                let date = isoDateBerlin(Date())
-
+            let date = isoDateBerlin(Date())
+            // Jedes Gebet im Fenster einzeln pruefen/eintragen, nicht nur
+            // eins - bei ueberlappenden Zeiten (Dhuhr/Asr) koennen so
+            // mehrere Gebete in einem Durchlauf erfasst werden.
+            for prayer in try await fetchActivePrayers(accessToken: session.accessToken) {
                 // Frueher wurde hier zusaetzlich geprueft, ob der Nutzer fuer
                 // dieses Gebet bereits eine Fahrt als Fahrer hatte, und der
                 // Eintrag dann uebersprungen - in der Annahme, die Fahrt belege
