@@ -147,8 +147,8 @@ export default function ProfilePage() {
       {/* REITER */}
       <div className="w-full max-w-sm flex gap-1 mb-4">
         {([
-          { id: 'settings', Icon: Settings, label: 'Einstellungen' },
           { id: 'stats', Icon: BarChart2, label: 'Statistik' },
+          { id: 'settings', Icon: Settings, label: 'Einstellungen' },
         ] as const).map(({ id, Icon, label }) => (
           <button
             key={id}
