@@ -368,8 +368,16 @@ export default function LearnPage() {
               Wortvorschau direkt in der Kachel liess andere Kacheln in
               derselben Reihe (Grid-Zeilen werden gleich hoch) leer und
               gestreckt wirken, ohne dass man dadurch naeher an die
-              eigentlichen Karten kam. */}
-          <div className="grid grid-cols-4 gap-2.5 mb-4">
+              eigentlichen Karten kam.
+
+              grid-flow-row-dense: ohne das laesst CSS Grid ein zu grosses
+              Element (z.B. die volle Breite von Al-Fatiha), das nicht mehr
+              in die restliche Zeile passt, komplett in eine neue Zeile
+              springen - die vorherige Zeile bleibt dann mit nur einer
+              einzelnen kleinen Kachel und sichtbar leeren Zellen daneben
+              stehen, statt dass spaetere, kleinere Kacheln die Luecke
+              auffuellen. */}
+          <div className="grid grid-cols-4 gap-2.5 mb-4 grid-flow-row-dense">
             {sections.map(([sec, label]) => {
               const sw = words.filter(w => w.section === sec);
               const learnedCount = sw.filter(w => progress[w.id]?.learned).length;
