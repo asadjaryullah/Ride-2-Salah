@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTransitionRouter } from 'next-view-transitions';
-import { Home, Car, CalendarDays, UserRound, BookOpen, Menu } from 'lucide-react';
+import { Home, Car, CalendarDays, UserRound, BookOpen } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Capacitor } from '@capacitor/core';
 import { NativeBottomBar } from '@/lib/native-bottom-bar';
@@ -323,7 +323,7 @@ export default function BottomNav() {
             boxShadow: '0 8px 24px rgba(0,0,0,0.14)',
           }}
         >
-          <Menu size={20} strokeWidth={2.2} style={{ color: 'var(--app-gold)' }} />
+          <Home size={20} strokeWidth={2.2} style={{ color: 'var(--app-gold)' }} />
         </button>
       </div>
       )}
