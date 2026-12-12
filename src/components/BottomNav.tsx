@@ -60,21 +60,27 @@ export default function BottomNav() {
   const isNative = Capacitor.getPlatform() === 'ios';
 
   /* Testballon auf Nutzerwunsch: Leiste klappt beim Runterscrollen zu einem
-     einzelnen Icon zusammen, antippen morpht ein Menue auf - nur auf Web/
-     Android (die native iOS-Bar bleibt unveraendert, siehe isNative oben).
-     Geht wieder raus, falls es sich nicht gut anfuehlt. */
+     einzelnen Icon zusammen, antippen morpht ein Menue auf. Auf Web/Android
+     uebernimmt diese Komponente das selbst (collapsed/menuOpen unten); auf
+     iOS rendert sie kein eigenes HTML (die native Bar uebernimmt), daher
+     nur die Schwelle an NativeBottomBarPlugin.setCollapsed() weiterreichen -
+     Animation/Menue-Morph passieren dort nativ in Swift. Geht wieder raus,
+     falls es sich nicht gut anfuehlt. */
   const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const lastCollapsedRef = useRef(false);
 
   useEffect(() => {
-    if (isNative) return;
     const onScroll = () => {
       const next = window.scrollY > 40;
       if (next !== lastCollapsedRef.current) {
         lastCollapsedRef.current = next;
-        setCollapsed(next);
-        if (!next) setMenuOpen(false);
+        if (isNative) {
+          NativeBottomBar.setCollapsed({ collapsed: next }).catch(() => {});
+        } else {
+          setCollapsed(next);
+          if (!next) setMenuOpen(false);
+        }
       }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -87,6 +93,10 @@ export default function BottomNav() {
     lastCollapsedRef.current = false;
     setCollapsed(false);
     setMenuOpen(false);
+    if (isNative) {
+      NativeBottomBar.setCollapsed({ collapsed: false }).catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
   useEffect(() => {

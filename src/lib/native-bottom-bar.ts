@@ -8,6 +8,11 @@ import { registerPlugin } from '@capacitor/core';
 interface NativeBottomBarPlugin {
   setState(options: { visible: boolean; activeTab: string }): Promise<void>;
   setTheme(options: { theme: 'light' | 'dark' }): Promise<void>;
+  // Testballon auf Nutzerwunsch: Leiste klappt beim Runterscrollen zu einem
+  // Icon zusammen (Gegenstueck zum Web-Verhalten in BottomNav.tsx). Auf
+  // Geraeten/Builds ohne dieses natives Plugin-Update schlaegt der Aufruf
+  // fehl und wird in BottomNav.tsx stillschweigend verschluckt.
+  setCollapsed(options: { collapsed: boolean }): Promise<void>;
   addListener(
     eventName: 'tabTapped',
     listenerFunc: (data: { tab: string }) => void
