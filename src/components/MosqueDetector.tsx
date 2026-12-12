@@ -63,62 +63,68 @@ export default function MosqueDetector() {
     const currentMinutes = now.getHours() * 60 + now.getMinutes();
     const today = todayBerlin();
 
-    // Wir suchen ein Gebet, das +/- 45 Minuten um JETZT liegt
-    const activePrayer = prayers.find(p => {
+    // Wir suchen ALLE Gebete, die +/- 45 Minuten um JETZT liegen - nicht
+    // nur das erste Treffer. Dhuhr und Asr stehen z.B. beide auf 13:30:
+    // mit .find() (nur der erste Treffer) wurde Asr nie erreicht, wenn
+    // Dhuhr schon gematcht hat, obwohl man real zu beiden da sein kann.
+    const activePrayers = prayers.filter(p => {
       const [h, m] = p.time.split(':').map(Number);
       const prayerMin = h * 60 + m;
       return Math.abs(prayerMin - currentMinutes) <= 45;
     });
 
-    if (activePrayer) {
-      // 3. Haben wir diesen Besuch heute schon geloggt?
-      //
-      // Frueher wurde hier zusaetzlich geprueft, ob der Nutzer fuer dieses
-      // Gebet bereits eine Fahrt als Fahrer hatte, und der Eintrag dann
-      // uebersprungen - in der Annahme, die Fahrt belege die Anwesenheit
-      // schon. Das stimmt aber nicht: eine abgeschlossene Fahrt heisst nur,
-      // dass man sie manuell beendet hat, nicht dass man selbst in der
-      // Moschee war (z.B. nur abgesetzt und nicht mitgegangen). Die
-      // Statistik auf /profile zaehlt mosque_visits als einzige Quelle fuer
-      // tatsaechliche Anwesenheit - ein GPS-bestaetigter Besuch muss daher
-      // IMMER eingetragen werden, auch wenn an dem Tag zusaetzlich eine
-      // Fahrt existiert.
+    if (activePrayers.length === 0) return;
+
+    // 3. Haben wir diese Besuche heute schon geloggt? Jedes Gebet im
+    // Fenster einzeln pruefen/eintragen, nicht nur eins.
+    //
+    // Frueher wurde hier zusaetzlich geprueft, ob der Nutzer fuer dieses
+    // Gebet bereits eine Fahrt als Fahrer hatte, und der Eintrag dann
+    // uebersprungen - in der Annahme, die Fahrt belege die Anwesenheit
+    // schon. Das stimmt aber nicht: eine abgeschlossene Fahrt heisst nur,
+    // dass man sie manuell beendet hat, nicht dass man selbst in der
+    // Moschee war (z.B. nur abgesetzt und nicht mitgegangen). Die
+    // Statistik auf /profile zaehlt mosque_visits als einzige Quelle fuer
+    // tatsaechliche Anwesenheit - ein GPS-bestaetigter Besuch muss daher
+    // IMMER eingetragen werden, auch wenn an dem Tag zusaetzlich eine
+    // Fahrt existiert.
+    const newlyLogged: string[] = [];
+    for (const prayer of activePrayers) {
       const { data: existingVisit } = await supabase
         .from('mosque_visits')
         .select('*')
         .eq('user_id', user.id)
         .eq('visit_date', today)
-        .eq('prayer_name', activePrayer.name)
+        .eq('prayer_name', prayer.name)
         .maybeSingle();
 
-      // Wenn noch nichts da ist -> Eintragen!
-      if (!existingVisit) {
+      if (existingVisit) continue;
 
-        // upsert verhindert Race-Condition bei Doppelklick - setzt einen
-        // passenden UNIQUE-Constraint auf (user_id, prayer_name, visit_date)
-        // voraus. Fehlte der (wie laengere Zeit unbemerkt der Fall), lehnt
-        // Postgres das mit 400 ab, OHNE dass vorher geprueft wird - darum
-        // hier den Fehler tatsaechlich auswerten statt ihn stillschweigend
-        // zu verschlucken.
-        const { error } = await supabase.from('mosque_visits').upsert({
-          user_id: user.id,
-          prayer_name: activePrayer.name,
-          visit_date: today
-        }, { onConflict: 'user_id,prayer_name,visit_date', ignoreDuplicates: true });
+      // upsert verhindert Race-Condition bei Doppelklick - setzt einen
+      // passenden UNIQUE-Constraint auf (user_id, prayer_name, visit_date)
+      // voraus. Fehlte der (wie laengere Zeit unbemerkt der Fall), lehnt
+      // Postgres das mit 400 ab, OHNE dass vorher geprueft wird - darum
+      // hier den Fehler tatsaechlich auswerten statt ihn stillschweigend
+      // zu verschlucken.
+      const { error } = await supabase.from('mosque_visits').upsert({
+        user_id: user.id,
+        prayer_name: prayer.name,
+        visit_date: today
+      }, { onConflict: 'user_id,prayer_name,visit_date', ignoreDuplicates: true });
 
-        if (error) {
-          console.error('❌ mosque_visits upsert fehlgeschlagen:', error.message);
-          return;
-        }
-
-        // Benachrichtigen & Weiterleiten
-        if (Notification.permission === 'granted') {
-          new Notification("Willkommen in der Moschee!", { body: `${activePrayer.name} wurde in deine Statistik eingetragen.` });
-        }
-
-        // Zur Checkliste leiten
-        router.push('/arrival');
+      if (error) {
+        console.error('❌ mosque_visits upsert fehlgeschlagen:', error.message);
+        continue;
       }
+
+      newlyLogged.push(prayer.name);
+    }
+
+    if (newlyLogged.length > 0) {
+      if (Notification.permission === 'granted') {
+        new Notification("Willkommen in der Moschee!", { body: `${newlyLogged.join(', ')} wurde in deine Statistik eingetragen.` });
+      }
+      router.push('/arrival');
     }
   };
 
