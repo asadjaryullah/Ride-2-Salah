@@ -119,6 +119,8 @@ export default function DriverDashboard() {
   // Live-Passenger-Ref für GPS-Closure + bereits benachrichtigte Passagiere
   const passengersRef = useRef<any[]>([]);
   const notifiedApproachRef = useRef<Set<string>>(new Set());
+  const notifiedEtaRef = useRef<Set<string>>(new Set());
+  const notifiedDepartureRef = useRef(false);
 
   // Cleanup undo interval on unmount
   useEffect(() => {
@@ -327,6 +329,8 @@ export default function DriverDashboard() {
           handleEndRide(true);
         }
 
+        const { data: { session } } = await supabase.auth.getSession();
+
         // Dynamic Island / Sperrbildschirm - hoechstens alle 8s aktualisieren,
         // nicht bei jedem (deutlich haeufigeren) GPS-Takt.
         const now = Date.now();
@@ -347,6 +351,23 @@ export default function DriverDashboard() {
               stage: 0,
               passengerCount: passengersRef.current.length,
             }).catch(() => {});
+
+            // Einmalige Push an alle Mitfahrer, sobald der Fahrer wirklich
+            // losfaehrt (erster GPS-Fix nach Fahrtstart).
+            if (!notifiedDepartureRef.current) {
+              notifiedDepartureRef.current = true;
+              fetch('/api/notify-departed', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${session?.access_token ?? ''}`,
+                },
+                body: JSON.stringify({
+                  ride_id: rideId,
+                  driver_name: passengersRef.current[0]?.driver_name ?? '',
+                }),
+              }).catch((e) => console.error('notify-departed: keine Verbindung', e));
+            }
           } else {
             lastLiveActivityStageRef.current = 1;
             lastLiveActivityStatusRef.current = 'Fahrt läuft';
@@ -359,8 +380,37 @@ export default function DriverDashboard() {
           }
         }
 
+        // Heads-up-Push pro Mitfahrer: ca. 3 Minuten ETA zur Abholstelle.
+        for (const p of passengersRef.current) {
+          if (!p.pickup_lat || !p.pickup_lon) continue;
+          if (notifiedEtaRef.current.has(p.passenger_id)) continue;
+          const etaToPassenger = estimateEtaMinutes(getDistanceInMeters(lat, lng, p.pickup_lat, p.pickup_lon));
+          if (etaToPassenger <= 3) {
+            try {
+              const res = await fetch('/api/notify-eta', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${session?.access_token ?? ''}`,
+                },
+                body: JSON.stringify({
+                  ride_id: rideId,
+                  passenger_id: p.passenger_id,
+                  driver_name: p.driver_name ?? '',
+                }),
+              });
+              if (res.ok) {
+                notifiedEtaRef.current.add(p.passenger_id);
+              } else {
+                console.error('notify-eta:', res.status, await res.text().catch(() => ''));
+              }
+            } catch (e) {
+              console.error('notify-eta: keine Verbindung', e);
+            }
+          }
+        }
+
         // Proximity push: 500 m zur Abholstelle → einmalige Benachrichtigung pro Passagier
-        const { data: { session } } = await supabase.auth.getSession();
         for (const p of passengersRef.current) {
           if (!p.pickup_lat || !p.pickup_lon) continue;
           if (notifiedApproachRef.current.has(p.passenger_id)) continue;

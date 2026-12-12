@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useTransitionRouter } from 'next-view-transitions';
 import { Card } from "@/components/ui/card";
-import { Loader2, Car, Navigation, ChevronRight, User } from "lucide-react";
+import { Loader2, Car, Navigation, ChevronRight, User, Clock } from "lucide-react";
 import { supabase } from '@/lib/supabase';
 import { todayBerlin } from '@/lib/date';
 
@@ -180,8 +180,17 @@ export default function FahrtPage() {
 
           {/* AKTUELLES GEBET */}
           {selected && (
-            <Card className="p-4 rounded-2xl" style={{ background: 'var(--app-gold-dim)', border: '1px solid var(--app-gold)' }}>
-              <div className="flex items-center justify-between mb-3">
+            <Card className="p-4 rounded-2xl relative overflow-hidden" style={{ background: 'var(--app-gold-dim)', border: '1px solid var(--app-gold)' }}>
+              <Clock
+                size={110}
+                className="absolute pointer-events-none select-none"
+                style={{
+                  right: -22, top: -28, color: 'var(--app-gold)', opacity: 0.1,
+                  WebkitMaskImage: 'linear-gradient(135deg, black, transparent 70%)',
+                  maskImage: 'linear-gradient(135deg, black, transparent 70%)',
+                }}
+              />
+              <div className="relative z-10 flex items-center justify-between mb-3">
                 <div>
                   <p className="text-xs font-semibold" style={{ color: 'var(--app-gold)' }}>
                     {isNext ? 'Nächstes Gebet' : 'Ausgewählt'}
@@ -196,7 +205,7 @@ export default function FahrtPage() {
                 )}
               </div>
 
-              <div className="flex gap-1 pt-3" style={{ borderTop: '1px solid var(--app-border)' }}>
+              <div className="relative z-10 flex gap-1 pt-3" style={{ borderTop: '1px solid var(--app-border)' }}>
                 {prayers.map((p) => {
                   const active = p.id === selected.id;
                   return (
@@ -218,30 +227,55 @@ export default function FahrtPage() {
             </Card>
           )}
 
-          {/* ROLLEN-AUSWAHL */}
-          <div className="grid grid-cols-2 gap-3">
+          {/* ROLLEN-AUSWAHL - bewusst ungleich breit (3/2 statt 1/1) und mit
+              maskierter Hintergrund-Glyphe, gleiches Motiv wie die Namaz-
+              Lernen-Kacheln (/learn) - sonst wirkt ein Zwillingspaar
+              gleich grosser Boxen schnell nach generischem KI-Raster. */}
+          <div className="grid grid-cols-5 gap-3">
             <button
               onClick={() => router.push('/select-prayer?role=driver')}
-              className="rounded-2xl p-5 text-left active:scale-[0.96] transition-transform"
+              className="col-span-3 rounded-2xl p-5 text-left relative overflow-hidden active:scale-[0.96] transition-transform"
               style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', background: 'var(--app-gold-dim)', border: '1px solid var(--app-gold)' }}
             >
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-3" style={{ background: 'rgba(201,162,60,0.2)', border: '1px solid var(--app-gold)' }}>
-                <Car size={20} style={{ color: 'var(--app-gold)' }} />
+              <Car
+                size={84}
+                className="absolute pointer-events-none select-none"
+                style={{
+                  right: -16, bottom: -20, color: 'var(--app-gold)', opacity: 0.12,
+                  WebkitMaskImage: 'linear-gradient(135deg, black, transparent 70%)',
+                  maskImage: 'linear-gradient(135deg, black, transparent 70%)',
+                }}
+              />
+              <div className="relative z-10">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-3" style={{ background: 'rgba(201,162,60,0.2)', border: '1px solid var(--app-gold)' }}>
+                  <Car size={20} style={{ color: 'var(--app-gold)' }} />
+                </div>
+                <p className="font-extrabold text-[15px]" style={{ color: 'var(--app-gold)' }}>Fahrer</p>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--app-text2)' }}>Plätze anbieten</p>
               </div>
-              <p className="font-extrabold text-[15px]" style={{ color: 'var(--app-gold)' }}>Fahrer</p>
-              <p className="text-xs mt-0.5" style={{ color: 'var(--app-text2)' }}>Plätze anbieten</p>
             </button>
 
             <button
               onClick={() => router.push('/select-prayer?role=passenger')}
-              className="rounded-2xl p-5 text-left active:scale-[0.96] transition-transform"
+              className="col-span-2 rounded-2xl p-4 text-left relative overflow-hidden active:scale-[0.96] transition-transform"
               style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', background: 'var(--app-blue-dim)', border: '1px solid var(--app-blue)' }}
             >
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-3" style={{ background: 'rgba(91,127,255,0.15)', border: '1px solid var(--app-blue)' }}>
-                <Navigation size={20} style={{ color: 'var(--app-blue)' }} />
+              <Navigation
+                size={60}
+                className="absolute pointer-events-none select-none"
+                style={{
+                  right: -10, bottom: -14, color: 'var(--app-blue)', opacity: 0.12,
+                  WebkitMaskImage: 'linear-gradient(135deg, black, transparent 70%)',
+                  maskImage: 'linear-gradient(135deg, black, transparent 70%)',
+                }}
+              />
+              <div className="relative z-10">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-3" style={{ background: 'rgba(91,127,255,0.15)', border: '1px solid var(--app-blue)' }}>
+                  <Navigation size={20} style={{ color: 'var(--app-blue)' }} />
+                </div>
+                <p className="font-extrabold text-[15px]" style={{ color: 'var(--app-blue)' }}>Mitfahrer</p>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--app-text2)' }}>Fahrt finden</p>
               </div>
-              <p className="font-extrabold text-[15px]" style={{ color: 'var(--app-blue)' }}>Mitfahrer</p>
-              <p className="text-xs mt-0.5" style={{ color: 'var(--app-text2)' }}>Fahrt finden</p>
             </button>
           </div>
 
