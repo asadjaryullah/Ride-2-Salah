@@ -499,27 +499,30 @@ function StatsTab() {
     return parseInt(y) === year && parseInt(m) === month + 1;
   }).length;
 
-  // Einmaliger Konfetti-Moment, wenn ein Ziel-Ring tatsaechlich voll wird
-  // (Uebergang von darunter auf 100%) - nicht bei jedem Rendern mit bereits
-  // erreichtem Ziel erneut, deshalb die Refs als "schon gefeiert"-Merker.
-  const celebratedVisitRef = useRef(false);
-  const celebratedZikrRef = useRef(false);
-  const celebratedLearnRef = useRef(false);
+  /* Konfetti nur GENAU einmal pro Monat und Ziel, dauerhaft gemerkt in
+     localStorage statt in einem Ref - ein Ref vergisst beim naechsten
+     Aufruf der Profil-Seite wieder, dass schon gefeiert wurde, und wuerde
+     den Effekt bei jedem erneuten Oeffnen auslösen, obwohl das Ziel schon
+     laenger erreicht ist. Ausserdem nur fuer den echten aktuellen Monat -
+     beim Durchblaettern vergangener Monate im Kalender soll gar nichts
+     feuern, das waere nur ein Rueckblick, kein neu erreichtes Ziel. */
   useEffect(() => {
     if (loading) return;
-    if (totalCount >= VISIT_GOAL && !celebratedVisitRef.current) {
-      celebratedVisitRef.current = true;
-      fireConfetti('--app-emerald');
-    }
-    if (zikrDayCount >= ZIKR_GOAL && !celebratedZikrRef.current) {
-      celebratedZikrRef.current = true;
-      fireConfetti('--app-rose');
-    }
-    if (learnedWordCount >= LEARN_GOAL && !celebratedLearnRef.current) {
-      celebratedLearnRef.current = true;
-      fireConfetti('--app-blue');
-    }
-  }, [loading, totalCount, zikrDayCount, learnedWordCount]);
+    const today = new Date();
+    if (year !== today.getFullYear() || month !== today.getMonth()) return;
+    const monthKey = `${year}-${month}`;
+
+    const celebrateOnce = (storageKey: string, reached: boolean, colorVar: string) => {
+      if (!reached) return;
+      const full = `confetti_${storageKey}_${monthKey}`;
+      if (localStorage.getItem(full)) return;
+      localStorage.setItem(full, '1');
+      fireConfetti(colorVar);
+    };
+    celebrateOnce('visit_goal', totalCount >= VISIT_GOAL, '--app-emerald');
+    celebrateOnce('zikr_goal', zikrDayCount >= ZIKR_GOAL, '--app-rose');
+    celebrateOnce('learn_goal', learnedWordCount >= LEARN_GOAL, '--app-blue');
+  }, [loading, year, month, totalCount, zikrDayCount, learnedWordCount]);
 
   const getDailyCount = (day: number) => {
     const dayStr = day.toString().padStart(2, '0');
