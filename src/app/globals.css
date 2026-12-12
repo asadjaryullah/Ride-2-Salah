@@ -19,6 +19,13 @@
   padding-top: calc(1rem + env(safe-area-inset-top));
 }
 
+/* Fuer wischbare Karten-Karussells (z.B. Statistik: Ziel-Ringe <-> Kalender)
+   - Scrollbar soll unsichtbar bleiben, Swipe-Geste aber ganz normal nativ
+   funktionieren (kein JS-Touch-Handling noetig). */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Eine Kurve fuer alle Ein-/Ausblendungen statt des schwachen CSS-Standard-
    "ease-out" an mehreren Stellen verstreut - gleiche Kurve, die press-
    feedback schon nutzt, jetzt als wiederverwendbare Variable. */
