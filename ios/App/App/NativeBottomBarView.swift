@@ -324,6 +324,11 @@ final class NativeBottomBarView: UIView {
         ])
 
         let fabTap = UITapGestureRecognizer(target: self, action: #selector(handleFabTap))
+        // Sonst schluckt die Geste die Beruehrung, bevor sie die Tab-Knoepfe
+        // darunter erreicht (cancelsTouchesInView ist sonst per Default true) -
+        // handleFabTap() selbst ignoriert den Tap ohnehin, solange nicht
+        // eingeklappt ist, Mehrfachausloesung ist also unproblematisch.
+        fabTap.cancelsTouchesInView = false
         pill.addGestureRecognizer(fabTap)
 
         applyColors()
@@ -331,6 +336,22 @@ final class NativeBottomBarView: UIView {
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is not supported")
+    }
+
+    /* "menu" darf per clipsToBounds=false sichtbar ueber die eigenen Grenzen
+       hinausragen (ueber der eingeklappten Pille), aber UIKits Standard-
+       Hit-Testing liefert fuer Beruehrungen ausserhalb der eigenen Bounds
+       trotzdem nil, BEVOR es ueberhaupt Subviews prueft - clipsToBounds
+       wirkt nur aufs Zeichnen, nicht aufs Antippen. Ohne diese Weiterleitung
+       waeren die Menue-Zeilen nur sichtbar, aber nicht antippbar. */
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        if !menu.isHidden {
+            let menuPoint = convert(point, to: menu)
+            if let hit = menu.hitTest(menuPoint, with: event) {
+                return hit
+            }
+        }
+        return super.hitTest(point, with: event)
     }
 
     private func applyColors() {
