@@ -13,6 +13,7 @@ public class NativeBottomBarPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "setState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setTheme", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setCollapsed", returnType: CAPPluginReturnPromise),
     ]
 
     private var barView: NativeBottomBarView?
@@ -57,6 +58,16 @@ public class NativeBottomBarPlugin: CAPPlugin, CAPBridgedPlugin {
         let dark = call.getString("theme") == "dark"
         DispatchQueue.main.async { [weak self] in
             self?.barView?.setTheme(dark: dark)
+        }
+        call.resolve()
+    }
+
+    // Gegenstueck zur Web-Scroll-Schwelle in BottomNav.tsx (>40px) -
+    // animiert die Pille dort drueben in NativeBottomBarView.setCollapsed().
+    @objc func setCollapsed(_ call: CAPPluginCall) {
+        let collapsed = call.getBool("collapsed") ?? false
+        DispatchQueue.main.async { [weak self] in
+            self?.barView?.setCollapsed(collapsed)
         }
         call.resolve()
     }
