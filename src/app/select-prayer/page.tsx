@@ -454,16 +454,12 @@ function SelectPrayerContent() {
                 </svg>
                 In WhatsApp Gruppe teilen
               </button>
-              {/* Schliesst nur das Sheet, navigiert NICHT mehr automatisch zur
-                  aktiven Fahrt - wer teilen ueberspringt, will zurueck zur
-                  Fahrer-Seite sehen, nicht ungefragt zum Fahrt-Dashboard
-                  springen. */}
               <button
-                onClick={() => { setShareSheet(null); setShareSheetOffset(0); }}
+                onClick={() => { setShareSheet(null); setShareSheetOffset(0); router.push('/driver/dashboard'); }}
                 className="w-full rounded-xl py-3 text-sm font-semibold active:scale-[0.98] transition-transform"
                 style={{ background: 'var(--app-surface1)', border: '1px solid var(--app-border)', color: 'var(--app-text3)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
               >
-                Überspringen
+                Überspringen →
               </button>
             </div>
           </div>
