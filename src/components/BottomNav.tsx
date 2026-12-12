@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTransitionRouter } from 'next-view-transitions';
-import { Home, Car, CalendarDays, UserRound, BookOpen } from 'lucide-react';
+import { Home, Car, CalendarDays, UserRound, BookOpen, Menu } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Capacitor } from '@capacitor/core';
 import { NativeBottomBar } from '@/lib/native-bottom-bar';
@@ -31,6 +31,15 @@ const RIGHT_TABS = [
   { id: 'profil', label: 'Profil', icon: UserRound, href: '/profile' },
 ];
 const ALL_TABS = [...LEFT_TABS, ...RIGHT_TABS];
+// Fuers zusammengeklappte Menue (siehe unten) - gleiche Reihenfolge wie die
+// ausgeklappte Leiste, nur mit "Start" als eigenem Eintrag dazwischen.
+const MENU_TABS = [
+  LEFT_TABS[0],
+  LEFT_TABS[1],
+  { id: 'home', label: 'Start', icon: Home, href: '/' },
+  RIGHT_TABS[0],
+  RIGHT_TABS[1],
+];
 
 // Gleiches Muster wie StatusBarManager.tsx - Theme folgt entweder dem
 // manuell gesetzten data-theme-Attribut oder der Systemeinstellung.
@@ -49,6 +58,36 @@ export default function BottomNav() {
   // Nur iOS hat bisher eine echte native Bar (NativeBottomBarView.swift) -
   // Android faellt bis zum ersten Android-Build auf die HTML-Bar zurueck.
   const isNative = Capacitor.getPlatform() === 'ios';
+
+  /* Testballon auf Nutzerwunsch: Leiste klappt beim Runterscrollen zu einem
+     einzelnen Icon zusammen, antippen morpht ein Menue auf - nur auf Web/
+     Android (die native iOS-Bar bleibt unveraendert, siehe isNative oben).
+     Geht wieder raus, falls es sich nicht gut anfuehlt. */
+  const [collapsed, setCollapsed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const lastCollapsedRef = useRef(false);
+
+  useEffect(() => {
+    if (isNative) return;
+    const onScroll = () => {
+      const next = window.scrollY > 40;
+      if (next !== lastCollapsedRef.current) {
+        lastCollapsedRef.current = next;
+        setCollapsed(next);
+        if (!next) setMenuOpen(false);
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [isNative]);
+
+  // Beim Seitenwechsel wieder aufklappen statt zusammengeklappt "mitzureisen" -
+  // jede Seite startet oben, die Leiste soll das auch tun.
+  useEffect(() => {
+    lastCollapsedRef.current = false;
+    setCollapsed(false);
+    setMenuOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -86,6 +125,7 @@ export default function BottomNav() {
     // Fahrt erscheint dort als eigene Kachel (siehe fahrt/page.tsx), statt
     // den Tab direkt ins volle Dashboard springen zu lassen.
     if (href) {
+      setMenuOpen(false);
       setActiveTab(id);
       router.push(href);
     }
@@ -175,7 +215,7 @@ export default function BottomNav() {
       {/* Auf iOS uebernimmt NativeBottomBarView.swift die eigentliche Bar
           (siehe die Sync-Effekte oben) - diese Komponente synchronisiert dort
           nur noch Zustand, rendert aber kein eigenes HTML. */}
-      {!isNative && (
+      {!isNative && !collapsed && (
       <nav
         className="fixed bottom-0 left-0 right-0 z-50 flex items-stretch select-none"
         style={{
@@ -227,6 +267,65 @@ export default function BottomNav() {
         {/* Right tabs */}
         {RIGHT_TABS.map(renderTab)}
       </nav>
+      )}
+
+      {/* ── Eingeklappt: schwebendes Icon statt der vollen Leiste, antippen
+          morpht ein Menue auf ── */}
+      {!isNative && collapsed && (
+      <div
+        className="fixed bottom-0 right-0 z-50 select-none"
+        style={{ paddingBottom: 'calc(14px + env(safe-area-inset-bottom))', paddingRight: 16 }}
+      >
+        {menuOpen && (
+          <div
+            className="absolute bottom-[60px] right-0 rounded-2xl p-1.5 animate-in fade-in zoom-in duration-150"
+            style={{
+              transformOrigin: 'bottom right',
+              minWidth: 168,
+              background: 'var(--app-surface1)',
+              border: '1px solid var(--app-border)',
+              boxShadow: '0 14px 34px rgba(0,0,0,0.22)',
+            }}
+          >
+            {MENU_TABS.map((tab) => {
+              const active = activeTab === tab.id;
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => handleTabPress(tab.id, tab.href)}
+                  className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 active:opacity-60 transition-opacity"
+                  style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
+                >
+                  <Icon size={18} strokeWidth={active ? 2.4 : 1.8} style={{ color: active ? 'var(--app-gold)' : 'var(--app-text3)' }} />
+                  <span className="text-[13px] font-bold" style={{ color: active ? 'var(--app-gold)' : 'var(--app-text)' }}>
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <button
+          onClick={() => setMenuOpen(v => !v)}
+          aria-label="Menü"
+          className="flex items-center justify-center active:scale-[0.92] transition-transform duration-100"
+          style={{
+            touchAction: 'manipulation',
+            WebkitTapHighlightColor: 'transparent',
+            width: 52,
+            height: 52,
+            borderRadius: '50%',
+            background: 'color-mix(in srgb, var(--app-surface1) 94%, transparent)',
+            border: '1px solid var(--app-border)',
+            backdropFilter: 'blur(20px)',
+            WebkitBackdropFilter: 'blur(20px)',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.14)',
+          }}
+        >
+          <Menu size={20} strokeWidth={2.2} style={{ color: 'var(--app-gold)' }} />
+        </button>
+      </div>
       )}
     </>
   );
