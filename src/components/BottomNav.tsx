@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import { useTransitionRouter } from 'next-view-transitions';
 import { Home, Car, CalendarDays, UserRound, BookOpen } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { todayBerlin } from '@/lib/date';
 import { Capacitor } from '@capacitor/core';
 import { NativeBottomBar } from '@/lib/native-bottom-bar';
 
@@ -51,36 +50,15 @@ export default function BottomNav() {
   // Android faellt bis zum ersten Android-Build auf die HTML-Bar zurueck.
   const isNative = Capacitor.getPlatform() === 'ios';
 
-  /* Aktive Fahrt heute (als Fahrer oder Mitfahrer) - damit der "Fahrt"-Knopf
-     unten direkt zur eigenen Uebersicht springt, statt immer wieder die
-     eigene /fahrt-Seite zu zeigen, wenn fuer heute schon eine Rolle feststeht.
-     Gleiche Abfrage wie auf der Startseite (page.tsx), hier nochmal, weil
-     BottomNav im Layout global sitzt und keinen Zugriff auf deren Zustand hat. */
-  const [activeRideRoute, setActiveRideRoute] = useState<string | null>(null);
-
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setIsLoggedIn(!!session?.user);
-      if (session?.user) loadActiveRide(session.user.id);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
       setIsLoggedIn(!!session?.user);
-      if (session?.user) loadActiveRide(session.user.id);
-      else setActiveRideRoute(null);
     });
     return () => subscription.unsubscribe();
   }, []);
-
-  const loadActiveRide = async (userId: string) => {
-    const today = todayBerlin();
-    const [{ data: driverRide }, { data: booking }] = await Promise.all([
-      supabase.from('rides').select('id').eq('driver_id', userId).eq('status', 'active').eq('ride_date', today).limit(1).maybeSingle(),
-      supabase.from('bookings').select('ride_id, rides!inner(status, ride_date)').eq('passenger_id', userId).eq('status', 'accepted').eq('rides.status', 'active').eq('rides.ride_date', today).limit(1).maybeSingle(),
-    ]);
-    if (driverRide) setActiveRideRoute('/driver/dashboard');
-    else if (booking) setActiveRideRoute(`/passenger/dashboard?rideId=${booking.ride_id}`);
-    else setActiveRideRoute(null);
-  };
 
   useEffect(() => {
     if (pathname === '/') {
@@ -101,24 +79,13 @@ export default function BottomNav() {
     } else {
       setActiveTab('');
     }
-
-    // Zurueck auf der Startseite ist der natuerliche Punkt, an dem eine
-    // gerade abgeschlossene/abgebrochene Fahrt nicht mehr "aktiv" sein
-    // sollte - hier erneut pruefen, statt nur bei An-/Abmeldung.
-    if (pathname === '/') {
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        if (session?.user) loadActiveRide(session.user.id);
-      });
-    }
   }, [pathname]);
 
   const handleTabPress = (id: string, href: string | null) => {
-    if (id === 'fahrt' && activeRideRoute) {
-      // Fuer heute schon eine Rolle gewaehlt? Dann direkt zur eigenen
-      // Uebersicht, statt nochmal die /fahrt-Seite zu zeigen, die fuer
-      // heute bereits beantwortet ist.
-      router.push(activeRideRoute);
-    } else if (href) {
+    // "Fahrt" fuehrt immer zur /fahrt-Uebersicht - eine heute schon aktive
+    // Fahrt erscheint dort als eigene Kachel (siehe fahrt/page.tsx), statt
+    // den Tab direkt ins volle Dashboard springen zu lassen.
+    if (href) {
       setActiveTab(id);
       router.push(href);
     }
@@ -162,7 +129,7 @@ export default function BottomNav() {
     });
     return () => { sub.then((handle) => handle.remove()); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isNative, activeRideRoute]);
+  }, [isNative]);
 
   if (!isLoggedIn) return null;
   if (HIDDEN_PATHS.some(p => pathname.startsWith(p))) return null;

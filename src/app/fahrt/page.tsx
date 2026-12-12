@@ -3,12 +3,13 @@
 import { useEffect, useState } from 'react';
 import { useTransitionRouter } from 'next-view-transitions';
 import { Card } from "@/components/ui/card";
-import { Loader2, Car, Navigation, ChevronRight } from "lucide-react";
+import { Loader2, Car, Navigation, ChevronRight, User } from "lucide-react";
 import { supabase } from '@/lib/supabase';
 import { todayBerlin } from '@/lib/date';
 
 type Prayer = { id: string; name: string; time: string };
 type Driver = { name: string; freeSeats: number };
+type ActiveRide = { kind: 'driver' } | { kind: 'passenger'; rideId: string };
 
 function minutesUntil(time: string): number {
   const [h, m] = time.split(':').map(Number);
@@ -33,6 +34,7 @@ export default function FahrtPage() {
   const [loading, setLoading] = useState(true);
   const [prayers, setPrayers] = useState<Prayer[]>([]);
   const [selected, setSelected] = useState<Prayer | null>(null);
+  const [activeRide, setActiveRide] = useState<ActiveRide | null>(null);
   const [nowHHMM, setNowHHMM] = useState('');
   const [drivers, setDrivers] = useState<Driver[]>([]);
 
@@ -41,6 +43,25 @@ export default function FahrtPage() {
     update();
     const interval = setInterval(update, 30_000);
     return () => clearInterval(interval);
+  }, []);
+
+  // Heute schon eine Rolle gewaehlt? Dann oben als eigene Kachel anzeigen,
+  // statt den Tab direkt ins volle Dashboard springen zu lassen (vorher in
+  // BottomNav.tsx) - Antippen der Kachel oeffnet weiterhin die volle Seite.
+  useEffect(() => {
+    const loadActiveRide = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const today = todayBerlin();
+      const [{ data: driverRide }, { data: booking }] = await Promise.all([
+        supabase.from('rides').select('id').eq('driver_id', user.id).eq('status', 'active').eq('ride_date', today).limit(1).maybeSingle(),
+        supabase.from('bookings').select('ride_id, rides!inner(status, ride_date)').eq('passenger_id', user.id).eq('status', 'accepted').eq('rides.status', 'active').eq('rides.ride_date', today).limit(1).maybeSingle(),
+      ]);
+      if (driverRide) setActiveRide({ kind: 'driver' });
+      else if (booking) setActiveRide({ kind: 'passenger', rideId: booking.ride_id });
+      else setActiveRide(null);
+    };
+    loadActiveRide();
   }, []);
 
   useEffect(() => {
@@ -112,6 +133,51 @@ export default function FahrtPage() {
         <div className="py-20"><Loader2 className="animate-spin" style={{ color: 'var(--app-text3)' }} /></div>
       ) : (
         <div className="w-full max-w-md space-y-6">
+          {/* AKTIVE FAHRT - eigene Kachel statt direktem Sprung ins Dashboard */}
+          {activeRide && (
+            activeRide.kind === 'driver' ? (
+              <button onClick={() => router.push('/driver/dashboard')}
+                className="w-full flex items-center justify-between gap-3 rounded-2xl p-4 text-left active:scale-[0.98] transition-transform"
+                style={{ background: 'var(--app-gold-dim)', border: '1px solid var(--app-gold)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}>
+                <div className="min-w-0">
+                  <span className="flex items-center gap-1.5 mb-0.5">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ background: 'var(--app-gold)' }} />
+                      <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: 'var(--app-gold)' }} />
+                    </span>
+                    <span className="text-[9px] font-bold" style={{ color: 'var(--app-gold)' }}>Fahrt läuft</span>
+                  </span>
+                  <p className="font-extrabold text-base leading-tight" style={{ color: 'var(--app-gold)' }}>Du bist Fahrer</p>
+                  <p className="text-[11px] mt-0.5" style={{ color: 'var(--app-text2)' }}>Navigation &amp; Mitfahrer ansehen</p>
+                </div>
+                <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                  style={{ background: 'var(--app-gold-dim)', border: '1px solid var(--app-gold)' }}>
+                  <Car size={20} style={{ color: 'var(--app-gold)' }} />
+                </span>
+              </button>
+            ) : (
+              <button onClick={() => router.push(`/passenger/dashboard?rideId=${activeRide.rideId}`)}
+                className="w-full flex items-center justify-between gap-3 rounded-2xl p-4 text-left active:scale-[0.98] transition-transform"
+                style={{ background: 'var(--app-emerald-dim)', border: '1px solid var(--app-emerald)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}>
+                <div className="min-w-0">
+                  <span className="flex items-center gap-1.5 mb-0.5">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ background: 'var(--app-emerald)' }} />
+                      <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: 'var(--app-emerald)' }} />
+                    </span>
+                    <span className="text-[9px] font-bold" style={{ color: 'var(--app-emerald)' }}>Fahrt läuft</span>
+                  </span>
+                  <p className="font-extrabold text-base leading-tight" style={{ color: 'var(--app-emerald)' }}>Du fährst mit</p>
+                  <p className="text-[11px] mt-0.5" style={{ color: 'var(--app-text2)' }}>Fahrer-Standort &amp; Details</p>
+                </div>
+                <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                  style={{ background: 'var(--app-emerald-dim)', border: '1px solid var(--app-emerald)' }}>
+                  <User size={20} style={{ color: 'var(--app-emerald)' }} />
+                </span>
+              </button>
+            )
+          )}
+
           {/* AKTUELLES GEBET */}
           {selected && (
             <Card className="p-4 rounded-2xl" style={{ background: 'var(--app-gold-dim)', border: '1px solid var(--app-gold)' }}>
