@@ -19,6 +19,7 @@ import { openWhatsAppChat } from '@/lib/share';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import { WidgetSync } from '@/lib/widget-sync';
+import { fireConfetti } from '@/components/Confetti';
 
 const ADMIN_WHATSAPP = "+4915904273761";
 
@@ -497,6 +498,28 @@ function StatsTab() {
     const [y, m] = v.date.split('-');
     return parseInt(y) === year && parseInt(m) === month + 1;
   }).length;
+
+  // Einmaliger Konfetti-Moment, wenn ein Ziel-Ring tatsaechlich voll wird
+  // (Uebergang von darunter auf 100%) - nicht bei jedem Rendern mit bereits
+  // erreichtem Ziel erneut, deshalb die Refs als "schon gefeiert"-Merker.
+  const celebratedVisitRef = useRef(false);
+  const celebratedZikrRef = useRef(false);
+  const celebratedLearnRef = useRef(false);
+  useEffect(() => {
+    if (loading) return;
+    if (totalCount >= VISIT_GOAL && !celebratedVisitRef.current) {
+      celebratedVisitRef.current = true;
+      fireConfetti('--app-emerald');
+    }
+    if (zikrDayCount >= ZIKR_GOAL && !celebratedZikrRef.current) {
+      celebratedZikrRef.current = true;
+      fireConfetti('--app-rose');
+    }
+    if (learnedWordCount >= LEARN_GOAL && !celebratedLearnRef.current) {
+      celebratedLearnRef.current = true;
+      fireConfetti('--app-blue');
+    }
+  }, [loading, totalCount, zikrDayCount, learnedWordCount]);
 
   const getDailyCount = (day: number) => {
     const dayStr = day.toString().padStart(2, '0');

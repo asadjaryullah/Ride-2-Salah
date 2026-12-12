@@ -3,9 +3,10 @@
 import { useEffect, useState } from 'react';
 import { useTransitionRouter } from 'next-view-transitions';
 import { Card } from "@/components/ui/card";
-import { Loader2, Car, Navigation, ChevronRight, User, Clock } from "lucide-react";
+import { Car, Navigation, ChevronRight, User, Clock } from "lucide-react";
 import { supabase } from '@/lib/supabase';
 import { todayBerlin } from '@/lib/date';
+import { Skeleton } from '@/components/Skeleton';
 
 type Prayer = { id: string; name: string; time: string };
 type Driver = { name: string; freeSeats: number };
@@ -130,9 +131,19 @@ export default function FahrtPage() {
       </div>
 
       {loading ? (
-        <div className="py-20"><Loader2 className="animate-spin" style={{ color: 'var(--app-text3)' }} /></div>
-      ) : (
         <div className="w-full max-w-md space-y-6">
+          <Skeleton className="h-24 w-full" />
+          <div className="grid grid-cols-5 gap-3">
+            <Skeleton className="col-span-3 h-28" />
+            <Skeleton className="col-span-2 h-28" />
+          </div>
+          <div className="space-y-2">
+            <Skeleton className="h-14 w-full" />
+            <Skeleton className="h-14 w-full" />
+          </div>
+        </div>
+      ) : (
+        <div className="w-full max-w-md space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
           {/* AKTIVE FAHRT - eigene Kachel statt direktem Sprung ins Dashboard */}
           {activeRide && (
             activeRide.kind === 'driver' ? (

@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Loader2, Check, RotateCcw, GraduationCap, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { todayBerlin } from '@/lib/date';
+import { fireConfetti } from '@/components/Confetti';
 
 // Gleiche Keys wie in src/app/learn/page.tsx - rein lokal (localStorage),
 // keine eigene DB-Tabelle dafuer.
@@ -243,6 +244,8 @@ export default function ZikrPage() {
     setZikrData(newData);
     saveLocal(newData);
     saveToDb(newData);
+    // Genau der Klick, der den Zaehler vollmacht - nicht bei jedem weiteren.
+    if (v + 1 === target) fireConfetti('--app-rose');
   };
 
   const handleReset = (e: React.MouseEvent, key: string) => {
@@ -319,9 +322,23 @@ export default function ZikrPage() {
                     </div>
                   )}
                   <div className="p-5 flex items-start justify-between gap-4">
-                    <div className="shrink-0 flex flex-col items-center justify-center min-w-[3.5rem] pt-2">
-                      <span className="text-3xl font-black" style={{ color: isDone ? '#fff' : item.theme.accent }}>{count}</span>
-                      <span className="text-[9px] font-bold uppercase" style={{ color: isDone ? 'rgba(255,255,255,0.7)' : 'var(--app-text3)' }}>{isDone ? 'FERTIG' : `von ${item.target}`}</span>
+                    {/* Icon-Swap mit Weichzeichner statt hartem Schnitt, sobald
+                        der Zaehler voll ist - gleiches Muster wie auf /learn. */}
+                    <div className="relative shrink-0 min-w-[3.5rem] pt-2" style={{ height: '2.75rem' }}>
+                      <div
+                        className="absolute inset-0 flex flex-col items-center justify-center transition-all duration-300"
+                        style={{ opacity: isDone ? 0 : 1, filter: isDone ? 'blur(5px)' : 'none', transform: isDone ? 'scale(0.6)' : 'scale(1)' }}
+                      >
+                        <span className="text-3xl font-black" style={{ color: item.theme.accent }}>{count}</span>
+                        <span className="text-[9px] font-bold uppercase" style={{ color: 'var(--app-text3)' }}>{`von ${item.target}`}</span>
+                      </div>
+                      <div
+                        className="absolute inset-0 flex flex-col items-center justify-center transition-all duration-300"
+                        style={{ opacity: isDone ? 1 : 0, filter: isDone ? 'none' : 'blur(5px)', transform: isDone ? 'scale(1)' : 'scale(0.6)' }}
+                      >
+                        <Check size={28} style={{ color: '#fff' }} />
+                        <span className="text-[9px] font-bold uppercase" style={{ color: 'rgba(255,255,255,0.7)' }}>FERTIG</span>
+                      </div>
                     </div>
                     <div className="flex-1 flex flex-col items-end text-right">
                       <p className="text-sm font-bold mb-2" style={{ color: isDone ? 'rgba(255,255,255,0.7)' : 'var(--app-text3)' }}>{item.title}</p>

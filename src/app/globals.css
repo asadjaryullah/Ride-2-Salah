@@ -430,6 +430,24 @@
   100% { box-shadow: 0 0 0 0 var(--app-gold-glow); }
 }
 
+/* Sonner-Toasts (Toaster in layout.tsx) mit derselben Ease-Kurve wie der
+   Rest der App statt dem Bibliotheks-Standard - rein die Zeitfunktion, ohne
+   Sonners eigene Transform-/Opacity-Logik zu ueberschreiben, damit das
+   Ein-/Ausblenden nicht kaputtgehen kann, nur geschmeidiger wirkt. */
+[data-sonner-toast] {
+  transition-timing-function: var(--ease-out) !important;
+}
+
+/* Konfetti-Partikel (Confetti.tsx) - erst hoch und zur Seite ("Pop"),
+   dann unter Schwerkraft wieder runter und ausblenden. tx/rise/fall/rot
+   kommen pro Partikel als CSS-Variable aus JS, da Keyframes selbst keine
+   Zufallswerte/Trigonometrie koennen. */
+@keyframes confetti-fall {
+  0%   { transform: translate(-50%, -50%) translate(0, 0) rotate(0deg); opacity: 1; }
+  35%  { transform: translate(-50%, -50%) translate(var(--tx), var(--rise)) rotate(calc(var(--rot) * 0.4)); opacity: 1; }
+  100% { transform: translate(-50%, -50%) translate(var(--tx), var(--fall)) rotate(var(--rot)); opacity: 0; }
+}
+
 .animate-shake             { animation: shake 0.35s ease-out; }
 .animate-pop               { animation: pop 0.28s cubic-bezier(0.23, 1, 0.32, 1); }
 .animate-count-in          { animation: count-fade-in 0.18s ease-out; }

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CheckCircle2, Droplets, BookOpen, Moon, ArrowRight } from "lucide-react";
 import { hapticTap, hapticSuccess } from "@/lib/haptics";
+import { fireConfetti } from "@/components/Confetti";
 
 export default function ArrivalPage() {
   const router = useTransitionRouter();
@@ -25,6 +26,12 @@ export default function ArrivalPage() {
 
   const completedCount = Object.values(checked).filter(Boolean).length;
   const progress = (completedCount / 4) * 100;
+
+  // Einmal beim Erreichen dieser Seite, nicht bei jedem erneuten Rendern.
+  useEffect(() => {
+    fireConfetti('--app-emerald');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Einmaliger, bewusster Moment statt Dauerfeuer bei jedem einzelnen Haken:
   // erst wenn WIRKLICH alles erledigt ist, nicht bei jedem Zwischenschritt.

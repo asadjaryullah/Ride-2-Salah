@@ -22,6 +22,10 @@ export default function LoginPage() {
   const [memberId, setMemberId] = useState('');
   const [gender, setGender] = useState('male');
   const [otp, setOtp] = useState('');
+  // Erzwingt einen DOM-Remount des Eingabefelds bei jedem falschen Code,
+  // damit die Shake-Animation auch bei wiederholt falschem Code erneut
+  // abspielt statt beim zweiten Fehlversuch stumm zu bleiben.
+  const [shakeKey, setShakeKey] = useState(0);
 
   const handleGoogleLogin = async () => {
     /* In der nativen App muss der Rücksprung auf das eigene URL-Schema
@@ -104,6 +108,7 @@ export default function LoginPage() {
       router.push('/');
     } catch (err: any) {
       setError("Der Code ist falsch oder abgelaufen.");
+      setShakeKey(k => k + 1);
     } finally { setLoading(false); }
   };
 
@@ -258,7 +263,7 @@ export default function LoginPage() {
 
             {step === 'verify' && (
               <form onSubmit={handleVerifyCode} className="space-y-5">
-                <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid var(--app-gold)', boxShadow: '0 0 24px var(--app-gold-glow)' }}>
+                <div key={shakeKey} className={`rounded-2xl overflow-hidden ${error ? 'animate-shake' : ''}`} style={{ border: '1px solid var(--app-gold)', boxShadow: '0 0 24px var(--app-gold-glow)' }}>
                   <input
                     type="text"
                     inputMode="numeric"
