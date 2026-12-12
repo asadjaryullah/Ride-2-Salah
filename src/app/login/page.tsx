@@ -22,6 +22,16 @@ export default function LoginPage() {
   const [memberId, setMemberId] = useState('');
   const [gender, setGender] = useState('male');
   const [otp, setOtp] = useState('');
+  // Leiser Zusatzweg neben Google/Apple/Code-per-Email: echtes Passwort-
+  // Login, hauptsaechlich fuer den Apple-Pruefaccount gedacht (Richtlinie
+  // 2.1(a) verlangt ausdruecklich Benutzername+Passwort, kein Video reicht
+  // als Nachweis) - bewusst als kleiner Link statt grossem Button, damit
+  // normale Nutzer weiter den Code-per-Email-Weg sehen.
+  const [showPasswordLogin, setShowPasswordLogin] = useState(false);
+  const [pwEmail, setPwEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [pwLoading, setPwLoading] = useState(false);
+  const [pwError, setPwError] = useState<string | null>(null);
   // Erzwingt einen DOM-Remount des Eingabefelds bei jedem falschen Code,
   // damit die Shake-Animation auch bei wiederholt falschem Code erneut
   // abspielt statt beim zweiten Fehlversuch stumm zu bleiben.
@@ -110,6 +120,18 @@ export default function LoginPage() {
       setError("Der Code ist falsch oder abgelaufen.");
       setShakeKey(k => k + 1);
     } finally { setLoading(false); }
+  };
+
+  const handlePasswordLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwLoading(true); setPwError(null);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: pwEmail, password });
+      if (error) throw error;
+      router.push('/');
+    } catch (err: any) {
+      setPwError("Email oder Passwort ist falsch.");
+    } finally { setPwLoading(false); }
   };
 
   const inputBase: React.CSSProperties = {
@@ -258,6 +280,32 @@ export default function LoginPage() {
                     {loading ? <Loader2 size={18} className="animate-spin" /> : 'Code anfordern ✨'}
                   </button>
                 </form>
+
+                {!showPasswordLogin ? (
+                  <button type="button" onClick={() => setShowPasswordLogin(true)}
+                    className="w-full text-center text-xs mt-4 hover:opacity-70 transition-opacity"
+                    style={{ background: 'none', border: 'none', color: 'var(--app-text3)', cursor: 'pointer' }}>
+                    Mit Email &amp; Passwort anmelden
+                  </button>
+                ) : (
+                  <form onSubmit={handlePasswordLogin} className="space-y-3 mt-4 pt-4" style={{ borderTop: '1px solid var(--app-border)' }}>
+                    <div>
+                      <label style={labelStyle}>Email</label>
+                      <div className="relative">
+                        <span style={iconStyle}><Mail size={16} /></span>
+                        <input type="email" style={inputBase} placeholder="name@beispiel.de" value={pwEmail} onChange={e => setPwEmail(e.target.value)} onFocus={onFocusGold} onBlur={onBlurReset} />
+                      </div>
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Passwort</label>
+                      <input type="password" style={{ ...inputBase, padding: '13px 14px' }} placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} onFocus={onFocusGold} onBlur={onBlurReset} />
+                    </div>
+                    {pwError && <div className="p-3 rounded-xl text-sm" style={{ background: 'rgba(240,98,146,0.12)', border: '1px solid rgba(240,98,146,0.3)', color: 'var(--app-rose)' }}>{pwError}</div>}
+                    <button type="submit" disabled={pwLoading} className="btn-emerald w-full" style={{ opacity: pwLoading ? 0.7 : 1 }}>
+                      {pwLoading ? <Loader2 size={18} className="animate-spin" /> : 'Anmelden'}
+                    </button>
+                  </form>
+                )}
               </>
             )}
 
