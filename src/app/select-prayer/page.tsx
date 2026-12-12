@@ -17,6 +17,7 @@ import { hapticSuccess } from "@/lib/haptics";
 import { shareText } from "@/lib/share";
 import { getCurrentPosition } from "@/lib/geolocation";
 import { Capacitor } from '@capacitor/core';
+import { fireConfetti } from '@/components/Confetti';
 
 
 const getIcon = (id: string) => {
@@ -257,6 +258,7 @@ function SelectPrayerContent() {
             toast.error("Fehler: " + error.message);
           } else {
             hapticSuccess();
+            fireConfetti('--app-gold');
             setShareSheet({ prayerName: selectedPrayer.name, seats });
 
             /* Benachrichtigung nicht mehr ins Leere schicken: Bisher wurden

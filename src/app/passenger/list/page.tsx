@@ -12,6 +12,7 @@ import { openWhatsAppChat } from '@/lib/share';
 import { getCurrentPosition } from '@/lib/geolocation';
 import { Capacitor } from '@capacitor/core';
 import { hapticSuccess } from '@/lib/haptics';
+import { fireConfetti } from '@/components/Confetti';
 
 type BookingSuccess = { driverName: string; driverPhone: string; rideId: string };
 
@@ -164,6 +165,7 @@ function PassengerListContent() {
 
           const bookedRide = rides.find(r => r.id === rideId);
           hapticSuccess();
+          fireConfetti('--app-blue');
           setBookingSuccess({
             driverName: bookedRide?.driver_name || "Fahrer",
             driverPhone: bookedRide?.driver_phone || "",
