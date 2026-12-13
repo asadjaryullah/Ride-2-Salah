@@ -563,14 +563,34 @@ function StatsTab() {
           <div className="shrink-0 snap-start w-full px-0.5">
             <div className="p-5 rounded-3xl flex flex-col items-center gap-4 shadow-sm" style={{ background: 'var(--app-card)', border: '1px solid var(--app-border)' }}>
               <svg width="140" height="140" viewBox="0 0 120 120" style={{ transform: 'rotate(-90deg)' }}>
+                {/* Erster echter OKLCH-Testfall (siehe Chat): Verlauf statt
+                    Volltonfarbe je Ring, heller Start ueber color-mix in
+                    oklch (nicht srgb) gemischt - oklch interpoliert
+                    perzeptuell gleichmaessiger, daher wirkt der Uebergang
+                    weicher statt ueber einen muddy mittleren Farbton zu
+                    laufen, wie es srgb-Mixing oft tut. */}
+                <defs>
+                  <linearGradient id="goalGradientEmerald" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="color-mix(in oklch, var(--app-emerald) 50%, white)" />
+                    <stop offset="100%" stopColor="var(--app-emerald)" />
+                  </linearGradient>
+                  <linearGradient id="goalGradientRose" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="color-mix(in oklch, var(--app-rose) 50%, white)" />
+                    <stop offset="100%" stopColor="var(--app-rose)" />
+                  </linearGradient>
+                  <linearGradient id="goalGradientBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="color-mix(in oklch, var(--app-blue) 50%, white)" />
+                    <stop offset="100%" stopColor="var(--app-blue)" />
+                  </linearGradient>
+                </defs>
                 <circle cx="60" cy="60" r={RING_R_OUTER} fill="none" stroke="var(--app-surface2)" strokeWidth="9" />
-                <circle cx="60" cy="60" r={RING_R_OUTER} fill="none" stroke="var(--app-emerald)" strokeWidth="9" strokeLinecap="round"
+                <circle cx="60" cy="60" r={RING_R_OUTER} fill="none" stroke="url(#goalGradientEmerald)" strokeWidth="9" strokeLinecap="round"
                   strokeDasharray={ringDash(totalCount, VISIT_GOAL, RING_C_OUTER)} style={{ transition: 'stroke-dasharray 0.6s cubic-bezier(0.23,1,0.32,1)' }} />
                 <circle cx="60" cy="60" r={RING_R_MID} fill="none" stroke="var(--app-surface2)" strokeWidth="9" />
-                <circle cx="60" cy="60" r={RING_R_MID} fill="none" stroke="var(--app-rose)" strokeWidth="9" strokeLinecap="round"
+                <circle cx="60" cy="60" r={RING_R_MID} fill="none" stroke="url(#goalGradientRose)" strokeWidth="9" strokeLinecap="round"
                   strokeDasharray={ringDash(zikrDayCount, ZIKR_GOAL, RING_C_MID)} style={{ transition: 'stroke-dasharray 0.6s cubic-bezier(0.23,1,0.32,1)' }} />
                 <circle cx="60" cy="60" r={RING_R_INNER} fill="none" stroke="var(--app-surface2)" strokeWidth="9" />
-                <circle cx="60" cy="60" r={RING_R_INNER} fill="none" stroke="var(--app-blue)" strokeWidth="9" strokeLinecap="round"
+                <circle cx="60" cy="60" r={RING_R_INNER} fill="none" stroke="url(#goalGradientBlue)" strokeWidth="9" strokeLinecap="round"
                   strokeDasharray={ringDash(learnedWordCount, LEARN_GOAL, RING_C_INNER)} style={{ transition: 'stroke-dasharray 0.6s cubic-bezier(0.23,1,0.32,1)' }} />
               </svg>
               <div className="w-full flex flex-col gap-2.5">
