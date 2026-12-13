@@ -350,7 +350,17 @@ export default function DriverDashboard() {
               etaMinutes,
               stage: 0,
               passengerCount: passengersRef.current.length,
-            }).catch(() => {});
+            }).then((result) => {
+              // start() loest nie ab (reject), sondern meldet ein
+              // Fehlschlagen ueber {started:false, reason} - ohne diese
+              // Auswertung verschwindet der Grund bisher komplett lautlos.
+              if (!result?.started) {
+                console.error('Live Activity nicht gestartet:', result?.reason);
+                toast.error('Live Activity nicht gestartet: ' + (result?.reason || 'unbekannt'));
+              }
+            }).catch((err) => {
+              console.error('Live Activity start() fehlgeschlagen:', err);
+            });
 
             // Einmalige Push an alle Mitfahrer, sobald der Fahrer wirklich
             // losfaehrt (erster GPS-Fix nach Fahrtstart).
