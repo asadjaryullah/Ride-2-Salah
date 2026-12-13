@@ -108,7 +108,14 @@ function PassengerDashboardContent() {
               statusText: 'Fahrt gestartet',
               etaMinutes,
               stage: 0,
-            }).catch(() => {});
+            }).then((result) => {
+              if (!result?.started) {
+                console.error('Live Activity nicht gestartet:', result?.reason);
+                toast.error('Live Activity nicht gestartet: ' + (result?.reason || 'unbekannt'));
+              }
+            }).catch((err) => {
+              console.error('Live Activity start() fehlgeschlagen:', err);
+            });
           } else {
             RideLiveActivity.update({
               statusText: 'Fahrer ist unterwegs',
