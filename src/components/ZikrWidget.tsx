@@ -85,9 +85,12 @@ function Ring({ color, percent, label }: { color: string; percent: number; label
             die fuehrende "1" aus dem sichtbaren Bereich zu schieben:
             "00%" statt "100%". Explizite Zentrierung behebt das fuer jede
             Textlaenge. */}
+        {/* Farbe jetzt wie der Ring selbst statt generischem Grau - bei 0%
+            war die blasse --app-text2-Farbe auf dem ebenfalls blassen
+            Ring-Hintergrund kaum zu lesen ("verdeckt" wirkend). */}
         <span
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[9px] font-bold whitespace-nowrap"
-          style={{ color: 'var(--app-text2)' }}
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[9px] font-extrabold whitespace-nowrap"
+          style={{ color }}
         >
           {Math.round(percent)}%
         </span>
