@@ -545,12 +545,37 @@ function StatsTab() {
 
   return (
     <div className="w-full max-w-sm space-y-6 animate-in fade-in duration-300">
-      <Card className="col-span-2 p-5 shadow-xl rounded-3xl flex justify-between items-center relative overflow-hidden" style={{ background: 'var(--app-card)', border: '1px solid var(--app-border)' }}>
+      {/* Bento-Behandlung wie /fahrt und /learn: eigene Tonfarbe statt
+          neutraler Karte, maskierte Hintergrund-Glyphe. Die Zahl selbst
+          bekommt denselben OKLCH-Verlauf wie die Ziel-Ringe darunter
+          (Textfarbe statt Ringfarbe), damit beide Statistik-Elemente
+          sich konsistent "gradient" statt "platter Volltonfarbe" anfuehlen. */}
+      <Card className="col-span-2 p-5 shadow-xl rounded-3xl flex justify-between items-center relative overflow-hidden" style={{ background: 'var(--app-gold-dim)', border: '1px solid var(--app-gold)' }}>
+        <TrendingUp
+          size={120}
+          className="absolute pointer-events-none select-none"
+          style={{
+            right: -24, bottom: -30, color: 'var(--app-gold)', opacity: 0.12,
+            WebkitMaskImage: 'linear-gradient(135deg, black, transparent 70%)',
+            maskImage: 'linear-gradient(135deg, black, transparent 70%)',
+          }}
+        />
         <div className="relative z-10">
-          <p className="text-xs uppercase font-bold tracking-widest mb-1" style={{ color: 'var(--app-text2)' }}>{monthName}</p>
-          <div className="flex items-baseline gap-2"><span className="text-5xl font-black" style={{ color: 'var(--app-text)' }}>{totalCount}</span><span className="text-sm font-medium" style={{ color: 'var(--app-text2)' }}>Gebete</span></div>
+          <p className="text-xs uppercase font-bold tracking-widest mb-1" style={{ color: 'var(--app-gold)' }}>{monthName}</p>
+          <div className="flex items-baseline gap-2">
+            <span
+              className="text-5xl font-black"
+              style={{
+                backgroundImage: 'linear-gradient(135deg, color-mix(in oklch, var(--app-gold) 55%, white), var(--app-gold))',
+                WebkitBackgroundClip: 'text',
+                backgroundClip: 'text',
+                color: 'transparent',
+              }}
+            >{totalCount}</span>
+            <span className="text-sm font-medium" style={{ color: 'var(--app-text2)' }}>Gebete</span>
+          </div>
         </div>
-        <div className="p-3 rounded-full relative z-10" style={{ background: 'var(--app-gold-dim)', color: 'var(--app-gold)' }}><TrendingUp size={32} /></div>
+        <div className="p-3 rounded-full relative z-10" style={{ background: 'var(--app-surface2)', color: 'var(--app-gold)' }}><TrendingUp size={32} /></div>
       </Card>
 
       <div>
