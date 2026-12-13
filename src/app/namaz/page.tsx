@@ -314,30 +314,36 @@ export default function ZikrPage() {
                 >
                   {isDone && <div className="absolute right-[-20px] bottom-[-20px] transform rotate-12" style={{ color: 'rgba(255,255,255,0.2)' }}><Check size={120} /></div>}
                   {!isDone && <div className="absolute bottom-0 left-0 h-1.5 transition-[width] duration-300" style={{ width: `${progress}%`, background: item.theme.accent }} />}
-                  {count > 0 && !isDone && (
-                    <div className="absolute top-3 left-3 z-10">
-                      <button onClick={(e) => handleReset(e, item.key)} className="p-1.5 rounded-full transition shadow-sm" style={{ background: 'var(--app-surface2)', color: 'var(--app-text3)' }}>
-                        <RotateCcw size={14} />
-                      </button>
-                    </div>
-                  )}
                   <div className="p-5 flex items-start justify-between gap-4">
-                    {/* Icon-Swap mit Weichzeichner statt hartem Schnitt, sobald
-                        der Zaehler voll ist - gleiches Muster wie auf /learn. */}
-                    <div className="relative shrink-0 min-w-[3.5rem] pt-2" style={{ height: '2.75rem' }}>
-                      <div
-                        className="absolute inset-0 flex flex-col items-center justify-center transition-all duration-300"
-                        style={{ opacity: isDone ? 0 : 1, filter: isDone ? 'blur(5px)' : 'none', transform: isDone ? 'scale(0.6)' : 'scale(1)' }}
-                      >
-                        <span className="text-3xl font-black" style={{ color: item.theme.accent }}>{count}</span>
-                        <span className="text-[9px] font-bold uppercase" style={{ color: 'var(--app-text3)' }}>{`von ${item.target}`}</span>
-                      </div>
-                      <div
-                        className="absolute inset-0 flex flex-col items-center justify-center transition-all duration-300"
-                        style={{ opacity: isDone ? 1 : 0, filter: isDone ? 'none' : 'blur(5px)', transform: isDone ? 'scale(1)' : 'scale(0.6)' }}
-                      >
-                        <Check size={28} style={{ color: '#fff' }} />
-                        <span className="text-[9px] font-bold uppercase" style={{ color: 'rgba(255,255,255,0.7)' }}>FERTIG</span>
+                    {/* Reset-Knopf jetzt im normalen Fluss OBERHALB des
+                        Zaehlers statt absolut ueber der Karte platziert -
+                        er schob sich dabei bei dreistelligen Zahlen (z.B.
+                        175) sichtbar ueber die erste Ziffer. Im normalen
+                        Fluss kann er den Zaehler nur verdraengen, nie
+                        ueberlappen. */}
+                    <div className="shrink-0 min-w-[3.5rem] flex flex-col items-center gap-1 pt-1">
+                      {count > 0 && !isDone && (
+                        <button onClick={(e) => handleReset(e, item.key)} className="p-1 rounded-full transition shadow-sm" style={{ background: 'var(--app-surface2)', color: 'var(--app-text3)' }}>
+                          <RotateCcw size={11} />
+                        </button>
+                      )}
+                      {/* Icon-Swap mit Weichzeichner statt hartem Schnitt, sobald
+                          der Zaehler voll ist - gleiches Muster wie auf /learn. */}
+                      <div className="relative w-full" style={{ height: '2.75rem' }}>
+                        <div
+                          className="absolute inset-0 flex flex-col items-center justify-center transition-all duration-300"
+                          style={{ opacity: isDone ? 0 : 1, filter: isDone ? 'blur(5px)' : 'none', transform: isDone ? 'scale(0.6)' : 'scale(1)' }}
+                        >
+                          <span className="text-3xl font-black" style={{ color: item.theme.accent }}>{count}</span>
+                          <span className="text-[9px] font-bold uppercase" style={{ color: 'var(--app-text3)' }}>{`von ${item.target}`}</span>
+                        </div>
+                        <div
+                          className="absolute inset-0 flex flex-col items-center justify-center transition-all duration-300"
+                          style={{ opacity: isDone ? 1 : 0, filter: isDone ? 'none' : 'blur(5px)', transform: isDone ? 'scale(1)' : 'scale(0.6)' }}
+                        >
+                          <Check size={28} style={{ color: '#fff' }} />
+                          <span className="text-[9px] font-bold uppercase" style={{ color: 'rgba(255,255,255,0.7)' }}>FERTIG</span>
+                        </div>
                       </div>
                     </div>
                     <div className="flex-1 flex flex-col items-end text-right">
