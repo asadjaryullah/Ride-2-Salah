@@ -346,7 +346,7 @@ export default function LearnPage() {
         </div>
         <button
           onClick={() => setMode(mode === 'manage' ? 'learn' : 'manage')}
-          className="w-10 h-10 rounded-xl flex items-center justify-center active:scale-[0.93] transition-transform"
+          className="w-10 h-10 rounded-xl flex items-center justify-center active:scale-[0.97] transition-transform"
           style={{
             background: mode === 'manage' ? 'var(--app-text)' : 'var(--app-surface2)',
             border: '1px solid var(--app-border)',
@@ -463,7 +463,7 @@ export default function LearnPage() {
               <button
                 key={id}
                 onClick={() => setMode(id)}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-colors active:scale-[0.96]"
+                className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-colors active:scale-[0.97]"
                 style={{
                   touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
                   background: mode === id ? 'var(--app-card)' : 'transparent',
@@ -673,7 +673,7 @@ export default function LearnPage() {
                   }
                   return (
                     <button key={i} onClick={() => handleAnswer(opt)} disabled={selected !== null}
-                      className={`w-full rounded-2xl p-4 text-left transition-colors active:scale-[0.98] ${shakingOption === opt ? 'animate-shake' : ''}`}
+                      className={`w-full rounded-2xl p-4 text-left transition-colors active:scale-[0.97] ${shakingOption === opt ? 'animate-shake' : ''}`}
                       style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', background: bg, border: `1px solid ${border}`, color }}>
                       <p className="text-sm font-semibold">{opt}</p>
                     </button>

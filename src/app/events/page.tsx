@@ -248,7 +248,7 @@ export default function EventsPage() {
                   <button
                     key={k}
                     onClick={() => setActiveOrg(active ? null : k)}
-                    className="flex items-center gap-1.5 px-2 py-2 rounded-xl transition active:scale-[0.96]"
+                    className="flex items-center gap-1.5 px-2 py-2 rounded-xl transition active:scale-[0.97]"
                     style={{
                       touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
                       background: active ? meta.dimColor : 'var(--app-surface2)',
@@ -347,7 +347,7 @@ export default function EventsPage() {
             onClick={() => setSelectedDay(null)}
           >
             <div
-              className="w-full max-h-[80vh] overflow-y-auto rounded-t-3xl animate-in slide-in-from-bottom-4 duration-300"
+              className="w-full max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-3xl animate-in slide-in-from-bottom-4 duration-300"
               style={{ background: 'var(--app-surface2)', border: '1px solid var(--app-border)', paddingBottom: 'max(calc(env(safe-area-inset-bottom) + 5rem), 5.5rem)' }}
               onClick={(e) => e.stopPropagation()}
             >

@@ -559,7 +559,7 @@ export default function DriverDashboard() {
       </div>
 
       {/* INFO UNTEN */}
-      <div ref={infoPanelRef} className="flex-1 p-6 -mt-6 rounded-t-3xl z-10 shadow-up overflow-y-auto pb-10" style={{ background: 'var(--app-surface2)' }}>
+      <div ref={infoPanelRef} className="flex-1 p-6 -mt-6 rounded-t-3xl z-10 shadow-up overflow-y-auto overscroll-contain pb-10" style={{ background: 'var(--app-surface2)' }}>
         <div className="w-12 h-1 rounded-full mx-auto mb-6" style={{ background: 'var(--app-border)' }}></div>
 
         <PullToRefresh onRefresh={() => window.location.reload()} scrollRef={infoPanelRef} contentClassName="">

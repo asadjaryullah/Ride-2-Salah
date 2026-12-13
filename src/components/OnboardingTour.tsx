@@ -116,7 +116,7 @@ export default function OnboardingTour() {
           <button
             onClick={close}
             aria-label="Einführung überspringen"
-            className="h-8 w-8 flex items-center justify-center rounded-full active:scale-[0.9] transition-transform"
+            className="h-8 w-8 flex items-center justify-center rounded-full active:scale-[0.97] transition-transform"
             style={{ color: 'var(--app-text3)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
           >
             <X size={16} />

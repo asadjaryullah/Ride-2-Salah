@@ -356,7 +356,7 @@ export default function ZikrPage() {
           {/* NAMAZ MIT UEBERSETZUNG - Lernfortschritt */}
           <div
             onClick={() => router.push('/learn')}
-            className="rounded-2xl p-4 flex items-center gap-4 cursor-pointer active:scale-[0.98] transition-transform"
+            className="rounded-2xl p-4 flex items-center gap-4 cursor-pointer active:scale-[0.97] transition-transform"
             style={{ background: 'var(--app-blue-dim)', border: '1px solid var(--app-blue)' }}
           >
             <ProgressRing percent={learnPercent} />

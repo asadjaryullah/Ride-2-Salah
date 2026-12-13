@@ -208,7 +208,7 @@ function PassengerListContent() {
       {!loading && existingRideId && (
         <button
           onClick={() => router.push(`/passenger/dashboard?rideId=${existingRideId}`)}
-          className="w-full max-w-md mb-4 flex items-center justify-between gap-3 rounded-2xl p-4 text-left active:scale-[0.98] transition-transform"
+          className="w-full max-w-md mb-4 flex items-center justify-between gap-3 rounded-2xl p-4 text-left active:scale-[0.97] transition-transform"
           style={{ background: 'var(--app-emerald-dim)', border: '1px solid var(--app-emerald)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
         >
           <div className="min-w-0">

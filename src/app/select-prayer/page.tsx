@@ -43,7 +43,7 @@ function SeatBtn({ free, onToggle, w = 60, h = 68 }: {
       onClick={onToggle}
       aria-pressed={!free}
       aria-label={free ? 'Sitzplatz freigeben' : 'Sitzplatz blockieren'}
-      className="flex flex-col items-center justify-center gap-1 select-none active:scale-[0.92] transition-transform"
+      className="flex flex-col items-center justify-center gap-1 select-none active:scale-[0.97] transition-transform"
       style={{
         width: w, height: h, borderRadius: 14,
         border: '2px solid',
@@ -322,7 +322,7 @@ function SelectPrayerContent() {
               <Card
                 key={prayer.id}
                 onClick={() => !isDisabled && setSelectedId(prayer.id)}
-                className={`p-3 flex items-center gap-3 border-2 ${isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer active:scale-[0.98]'}`}
+                className={`p-3 flex items-center gap-3 border-2 ${isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer active:scale-[0.97]'}`}
                 style={{
                   borderColor: isSelected ? 'var(--app-text)' : 'transparent',
                   background: isSelected ? 'var(--app-surface2)' : 'var(--app-card)',
@@ -458,7 +458,7 @@ function SelectPrayerContent() {
               </button>
               <button
                 onClick={() => { setShareSheet(null); setShareSheetOffset(0); router.push('/driver/dashboard'); }}
-                className="w-full rounded-xl py-3 text-sm font-semibold active:scale-[0.98] transition-transform"
+                className="w-full rounded-xl py-3 text-sm font-semibold active:scale-[0.97] transition-transform"
                 style={{ background: 'var(--app-surface1)', border: '1px solid var(--app-border)', color: 'var(--app-text3)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
               >
                 Überspringen →

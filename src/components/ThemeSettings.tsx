@@ -49,7 +49,7 @@ export default function ThemeSettings() {
             type="button"
             onClick={() => apply(id)}
             aria-pressed={active}
-            className="flex-1 flex flex-col items-center gap-1.5 py-2.5 rounded-xl active:scale-[0.96]"
+            className="flex-1 flex flex-col items-center gap-1.5 py-2.5 rounded-xl active:scale-[0.97]"
             style={{
               touchAction: 'manipulation',
               WebkitTapHighlightColor: 'transparent',

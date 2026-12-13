@@ -191,7 +191,7 @@ export default function BottomNav() {
       <button
         key={tab.id}
         onClick={() => handleTabPress(tab.id, tab.href)}
-        className="flex-1 flex flex-col items-center justify-center gap-1.5 py-3 active:scale-[0.92] transition-transform duration-100"
+        className="flex-1 flex flex-col items-center justify-center gap-1.5 py-3 active:scale-[0.97] transition-transform duration-100"
         style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
         aria-label={tab.label}
       >
@@ -245,7 +245,7 @@ export default function BottomNav() {
           <button
             onClick={() => router.push('/')}
             aria-label="Start"
-            className="flex items-center justify-center active:scale-[0.90] transition-transform duration-100"
+            className="flex items-center justify-center active:scale-[0.97] transition-transform duration-100"
             style={{
               touchAction: 'manipulation',
               WebkitTapHighlightColor: 'transparent',
@@ -319,7 +319,7 @@ export default function BottomNav() {
         <button
           onClick={() => setMenuOpen(v => !v)}
           aria-label="Menü"
-          className="flex items-center justify-center active:scale-[0.92] transition-transform duration-100"
+          className="flex items-center justify-center active:scale-[0.97] transition-transform duration-100"
           style={{
             touchAction: 'manipulation',
             WebkitTapHighlightColor: 'transparent',
