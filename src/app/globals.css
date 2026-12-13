@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Tailwinds min-h-screen/h-screen nutzen 100vh - auf iOS schliesst das die
+   Safari-/App-Chrome (Adressleiste etc.) IMMER mit ein, egal ob sie gerade
+   ein- oder ausgeblendet ist, wodurch der untere Seitenrand regelmaessig
+   hinter ihr verschwindet. dvh (dynamic viewport height) passt sich
+   stattdessen dem tatsaechlich sichtbaren Bereich an. Als Override nach
+   den Tailwind-Direktiven statt die Klasse an 20+ Stellen auszutauschen. */
+.min-h-screen { min-height: 100dvh; }
+.h-screen { height: 100dvh; }
+
 /* Ersatz fuer pb-20 auf Seiten mit sichtbarer BottomNav: pb-20 (80px) war
    knapp zu wenig fuer die Nav selbst (~72px Inhalt) PLUS das zusaetzliche
    Sicherheitspolster am unteren Rand (env(safe-area-inset-bottom), auf
@@ -47,7 +56,10 @@
   --app-surface1:    #ede8df;
   --app-surface2:    #ffffff;
   --app-card:        #f8f4ee;
-  --app-border:      #ddd5c5;
+  /* Alpha statt Volltonfarbe: dieselbe Kante funktioniert so automatisch
+     ueber JEDER Kachel-Untermalung (gold-dim, emerald-dim, ...) statt nur
+     ueber dem neutralen Hintergrund zu passen, auf dem sie entworfen wurde. */
+  --app-border:      color-mix(in srgb, var(--app-text) 12%, transparent);
   --app-gold:        #a07820;
   --app-gold-dim:    rgba(160,120,32,0.10);
   --app-gold-glow:   rgba(160,120,32,0.20);
@@ -98,7 +110,7 @@
     --app-surface1:    #0f0f1a;
     --app-surface2:    #161624;
     --app-card:        #1c1c2e;
-    --app-border:      #2a2a42;
+    --app-border:      color-mix(in srgb, var(--app-text) 14%, transparent);
     --app-gold:        #C9A23C;
     --app-gold-dim:    rgba(201,162,60,0.15);
     --app-gold-glow:   rgba(201,162,60,0.30);
@@ -144,7 +156,7 @@
   --app-surface1:    #0f0f1a;
   --app-surface2:    #161624;
   --app-card:        #1c1c2e;
-  --app-border:      #2a2a42;
+  --app-border:      color-mix(in srgb, var(--app-text) 14%, transparent);
   --app-gold:        #C9A23C;
   --app-gold-dim:    rgba(201,162,60,0.15);
   --app-gold-glow:   rgba(201,162,60,0.30);
@@ -204,7 +216,7 @@
     background-color: var(--app-bg);
     color: var(--app-text);
     transition: background-color 0.4s ease, color 0.3s ease;
-    min-height: 100vh;
+    min-height: 100dvh;
     overscroll-behavior-y: none;
   }
 }

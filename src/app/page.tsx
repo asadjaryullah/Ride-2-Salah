@@ -544,7 +544,7 @@ export default function HomePage() {
           </div>
           <button
             onClick={() => router.push('/profile')}
-            className="w-10 h-10 rounded-xl flex items-center justify-center text-lg active:scale-[0.93] transition-transform"
+            className="w-10 h-10 rounded-xl flex items-center justify-center text-lg active:scale-[0.97] transition-transform"
             style={{ background: 'linear-gradient(135deg, var(--app-gold-dim), var(--app-card))', border: '1px solid var(--app-gold)' }}
           >
             {emoji}

@@ -148,7 +148,7 @@ export default function FahrtPage() {
           {activeRide && (
             activeRide.kind === 'driver' ? (
               <button onClick={() => router.push('/driver/dashboard')}
-                className="w-full flex items-center justify-between gap-3 rounded-2xl p-4 text-left active:scale-[0.98] transition-transform"
+                className="w-full flex items-center justify-between gap-3 rounded-2xl p-4 text-left active:scale-[0.97] transition-transform"
                 style={{ background: 'var(--app-gold-dim)', border: '1px solid var(--app-gold)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}>
                 <div className="min-w-0">
                   <span className="flex items-center gap-1.5 mb-0.5">
@@ -168,7 +168,7 @@ export default function FahrtPage() {
               </button>
             ) : (
               <button onClick={() => router.push(`/passenger/dashboard?rideId=${activeRide.rideId}`)}
-                className="w-full flex items-center justify-between gap-3 rounded-2xl p-4 text-left active:scale-[0.98] transition-transform"
+                className="w-full flex items-center justify-between gap-3 rounded-2xl p-4 text-left active:scale-[0.97] transition-transform"
                 style={{ background: 'var(--app-emerald-dim)', border: '1px solid var(--app-emerald)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}>
                 <div className="min-w-0">
                   <span className="flex items-center gap-1.5 mb-0.5">
@@ -223,7 +223,7 @@ export default function FahrtPage() {
                     <button
                       key={p.id}
                       onClick={() => setSelected(p)}
-                      className="flex-1 py-1.5 rounded-lg text-center active:scale-[0.95] transition-transform"
+                      className="flex-1 py-1.5 rounded-lg text-center active:scale-[0.97] transition-transform"
                       style={{
                         touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
                         background: active ? 'var(--app-gold)' : 'transparent',
@@ -245,7 +245,7 @@ export default function FahrtPage() {
           <div className="grid grid-cols-5 gap-3">
             <button
               onClick={() => router.push('/select-prayer?role=driver')}
-              className="col-span-3 rounded-2xl p-5 text-left relative overflow-hidden active:scale-[0.96] transition-transform"
+              className="col-span-3 rounded-2xl p-5 text-left relative overflow-hidden active:scale-[0.97] transition-transform"
               style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', background: 'var(--app-gold-dim)', border: '1px solid var(--app-gold)' }}
             >
               <Car
@@ -268,7 +268,7 @@ export default function FahrtPage() {
 
             <button
               onClick={() => router.push('/select-prayer?role=passenger')}
-              className="col-span-2 rounded-2xl p-4 text-left relative overflow-hidden active:scale-[0.96] transition-transform"
+              className="col-span-2 rounded-2xl p-4 text-left relative overflow-hidden active:scale-[0.97] transition-transform"
               style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', background: 'var(--app-blue-dim)', border: '1px solid var(--app-blue)' }}
             >
               <Navigation
@@ -305,7 +305,7 @@ export default function FahrtPage() {
                 <Card
                   key={i}
                   onClick={() => selected && router.push(`/passenger/list?prayer=${selected.id}&time=${selected.time}&name=${encodeURIComponent(selected.name)}`)}
-                  className="flex items-center gap-3 p-3 rounded-xl cursor-pointer active:scale-[0.98] transition-transform"
+                  className="flex items-center gap-3 p-3 rounded-xl cursor-pointer active:scale-[0.97] transition-transform"
                   style={{ background: 'var(--app-card)', border: '1px solid var(--app-border)' }}
                 >
                   <div className="p-2 rounded-full" style={{ background: 'var(--app-gold-dim)' }}>

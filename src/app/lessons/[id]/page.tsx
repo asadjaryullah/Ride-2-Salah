@@ -42,7 +42,7 @@ export default function LessonPage() {
       <div className="w-full px-4 py-3 flex items-center gap-3 sticky top-0 z-10"
         style={{ background: 'var(--app-surface1)', borderBottom: '1px solid var(--app-border)' }}>
         <button onClick={() => router.push('/lessons')} aria-label="Zurück"
-          className="h-9 w-9 flex items-center justify-center rounded-xl active:scale-[0.95] transition"
+          className="h-9 w-9 flex items-center justify-center rounded-xl active:scale-[0.97] transition"
           style={{ background: 'var(--app-surface2)', border: '1px solid var(--app-border)', color: 'var(--app-text2)' }}>
           <ArrowLeft size={18} />
         </button>

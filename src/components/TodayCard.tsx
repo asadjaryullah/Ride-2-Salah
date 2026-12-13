@@ -146,7 +146,7 @@ export default function TodayCard(p: Props) {
                     onClick={() => p.onSelectPrayer(pr)}
                     aria-pressed={active}
                     aria-label={`${pr.name} um ${pr.time} Uhr auswählen`}
-                    className="flex-1 min-w-0 flex flex-col items-center gap-1 py-1 rounded-lg relative active:scale-[0.94]"
+                    className="flex-1 min-w-0 flex flex-col items-center gap-1 py-1 rounded-lg relative active:scale-[0.97]"
                     style={{
                       touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
                       transition: 'transform 150ms ease-out',
@@ -181,7 +181,7 @@ export default function TodayCard(p: Props) {
           <div className="mt-3 pt-3" style={{ borderTop: '1px solid var(--app-border)' }}>
             {p.activeDriverRide && (
               <button onClick={p.onOpenDriverRide}
-                className="w-full flex items-center justify-between gap-3 rounded-xl p-3 text-left active:scale-[0.98] transition-transform"
+                className="w-full flex items-center justify-between gap-3 rounded-xl p-3 text-left active:scale-[0.97] transition-transform"
                 style={{ background: 'var(--app-gold-dim)', border: '1px solid var(--app-gold)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}>
                 <div className="min-w-0">
                   <span className="flex items-center gap-1.5 mb-0.5">
@@ -203,7 +203,7 @@ export default function TodayCard(p: Props) {
 
             {p.activePassengerRide && (
               <button onClick={p.onOpenPassengerRide}
-                className={`w-full flex items-center justify-between gap-3 rounded-xl p-3 text-left active:scale-[0.98] transition-transform ${p.activeDriverRide ? 'mt-2' : ''}`}
+                className={`w-full flex items-center justify-between gap-3 rounded-xl p-3 text-left active:scale-[0.97] transition-transform ${p.activeDriverRide ? 'mt-2' : ''}`}
                 style={{ background: 'var(--app-emerald-dim)', border: '1px solid var(--app-emerald)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}>
                 <div className="min-w-0">
                   <span className="flex items-center gap-1.5 mb-0.5">
@@ -274,7 +274,7 @@ export default function TodayCard(p: Props) {
               <button
                 onClick={p.onToggleRequest}
                 disabled={p.togglingRequest}
-                className="flex-1 py-2 rounded-xl text-[11px] font-bold transition-colors active:scale-[0.96]"
+                className="flex-1 py-2 rounded-xl text-[11px] font-bold transition-colors active:scale-[0.97]"
                 style={{
                   touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
                   background: p.myRideRequest ? 'var(--app-blue-dim)' : 'var(--app-surface1)',
@@ -287,7 +287,7 @@ export default function TodayCard(p: Props) {
               <button
                 onClick={p.onToggleMaybe}
                 disabled={p.togglingMaybe}
-                className="flex-1 py-2 rounded-xl text-[11px] font-bold transition-colors active:scale-[0.96]"
+                className="flex-1 py-2 rounded-xl text-[11px] font-bold transition-colors active:scale-[0.97]"
                 style={{
                   touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
                   background: p.myDriverMaybe ? 'var(--app-gold-dim)' : 'var(--app-surface1)',
@@ -299,7 +299,7 @@ export default function TodayCard(p: Props) {
 
               <button
                 onClick={p.onOfferRide}
-                className="flex-1 py-2 rounded-xl text-[11px] font-bold transition-colors active:scale-[0.96]"
+                className="flex-1 py-2 rounded-xl text-[11px] font-bold transition-colors active:scale-[0.97]"
                 style={{
                   touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
                   background: 'var(--app-gold)', border: '1px solid var(--app-gold)', color: '#fff',
