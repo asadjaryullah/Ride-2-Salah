@@ -137,6 +137,11 @@ function SwipeToOffer({ onConfirm }: { onConfirm: () => void }) {
     };
 
     const onPointerDown = (e: PointerEvent) => {
+      // Verhindert, dass der native SwipeNavigator (document-weite
+      // Wisch-Erkennung fuer den Tab-Wechsel) dieses Ziehen als
+      // Seiten-Wisch interpretiert - genau das hat vorher dazu gefuehrt,
+      // dass ein Wisch hier faelschlich zu "Termine" navigiert hat.
+      e.stopPropagation();
       if (confirmedRef.current) return;
       computeMax();
       stateRef.current.dragging = true;
@@ -145,6 +150,7 @@ function SwipeToOffer({ onConfirm }: { onConfirm: () => void }) {
       thumb.setPointerCapture(e.pointerId);
     };
     const onPointerMove = (e: PointerEvent) => {
+      e.stopPropagation();
       if (!stateRef.current.dragging) return;
       const maxX = stateRef.current.maxX;
       const x = Math.max(0, Math.min(maxX, e.clientX - stateRef.current.startX));
@@ -152,7 +158,8 @@ function SwipeToOffer({ onConfirm }: { onConfirm: () => void }) {
       thumb.style.transform = `translateX(${x}px)`;
       if (label) label.style.opacity = String(Math.max(0, 1 - (x / maxX) * 1.3));
     };
-    const endDrag = () => {
+    const endDrag = (e: PointerEvent) => {
+      e.stopPropagation();
       if (!stateRef.current.dragging) return;
       stateRef.current.dragging = false;
       const maxX = stateRef.current.maxX;
