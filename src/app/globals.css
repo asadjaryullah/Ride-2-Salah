@@ -487,21 +487,28 @@
    Jede Ziffer kippt wie am Flughafen-Anzeiger statt sich einfach
    auszutauschen - FlapDigit in TodayCard.tsx steuert per Ref, wann
    geflippt wird, hier nur die reine 3D-Optik. */
-.flap-digits {
-  display: flex;
-  background: var(--app-card);
-  border: 1px solid var(--app-border);
-  border-radius: 7px;
-  overflow: hidden;
-}
-.flap { position: relative; width: 22px; height: 30px; perspective: 240px; }
-.flap + .flap { border-left: 1px solid var(--app-border); }
+.flap-digits { display: flex; }
+.flap { position: relative; width: 24px; height: 32px; perspective: 240px; }
+/* Eigener Rahmen+Hintergrund JE Ziffer-Flaeche statt auf dem
+   gemeinsamen Elternelement mit overflow:hidden: Ein Vorfahr mit
+   overflow:hidden + border-radius ueber einem 3D-transformierten
+   Nachfahren (perspective/backface-visibility) malt in manchen
+   Browsern (beobachtet in WebKit/Chromium) nur die erste Flap-Box
+   korrekt, die zweite blieb dann unsichtbar/ungerahmt - deshalb traegt
+   hier jede Flaeche ihren Rahmen selbst, nur die beiden AEUSSEREN Ecken
+   sind abgerundet, damit es trotzdem wie eine einzige Box wirkt. */
 .flap-face {
   position: absolute; inset: 0;
   backface-visibility: hidden;
+  background: var(--app-card);
+  border-top: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--app-border);
+  border-left: 1px solid var(--app-border);
   display: flex; align-items: center; justify-content: center;
-  font-weight: 700; font-size: 16px;
+  font-weight: 700; font-size: 18px;
 }
+.flap:first-child .flap-face { border-top-left-radius: 7px; border-bottom-left-radius: 7px; }
+.flap:last-child .flap-face { border-right: 1px solid var(--app-border); border-top-right-radius: 7px; border-bottom-right-radius: 7px; }
 .flap-face::after {
   content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px;
   background: var(--app-border); opacity: 0.8;
