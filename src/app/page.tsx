@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useTransitionRouter } from 'next-view-transitions';
 import { supabase } from '@/lib/supabase';
-import { Loader2, AlertTriangle, ArrowRight, Calendar, Settings, Bell, GraduationCap, BookOpen, Compass } from "lucide-react";
+import { Loader2, AlertTriangle, ArrowRight, Calendar, Settings, Bell, BookOpen, Compass } from "lucide-react";
 import { LESSON_KIND_LABEL, formatLessonDate, loadLessonProgress } from '@/lib/lessons';
+import { loadWords, PROGRESS_KEY as NAMAZ_PROGRESS_KEY } from '@/lib/namaz-words';
 import ZikrWidget from '@/components/ZikrWidget';
 import TodayCard from '@/components/TodayCard';
 import PullToRefresh from '@/components/PullToRefresh';
@@ -100,6 +101,10 @@ export default function HomePage() {
     id: string; kind: 'khutba' | 'dars'; delivered_on: string; title: string; topic: string | null; cardIds: string[];
   } | null>(null);
   const [lessonLearned, setLessonLearned] = useState(0);
+  // Namaz-Lernen-Fortschritt fuer die Bento-Kachel - rein lokal (localStorage,
+  // wie im Lernbereich selbst), kein Supabase-Zugriff noetig.
+  const [learnTotal, setLearnTotal] = useState(0);
+  const [learnDone, setLearnDone] = useState(0);
   const [nextPrayer, setNextPrayer] = useState<{ id: string; name: string; time: string } | null>(null);
   const [allPrayers, setAllPrayers] = useState<{ id: string; name: string; time: string }[]>([]);
   // Gebet, auf das sich Zusage und Fahrt-Aktionen beziehen. Standard: das nächste.
@@ -128,6 +133,16 @@ export default function HomePage() {
     // wegzuspringen.
     const t = setTimeout(() => setSplashMinElapsed(true), 2200);
     return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    try {
+      const words = loadWords();
+      setLearnTotal(words.length);
+      const saved = localStorage.getItem(NAMAZ_PROGRESS_KEY);
+      const progress: Record<string, { learned: boolean }> = saved ? JSON.parse(saved) : {};
+      setLearnDone(words.filter(w => progress[w.id]?.learned).length);
+    } catch {}
   }, []);
 
   useEffect(() => {
@@ -684,73 +699,76 @@ export default function HomePage() {
         <ZikrWidget userId={user.id} />
 
         <div onClick={() => router.push('/events')}
-          className="app-card app-card-hover-blue p-4 cursor-pointer flex flex-col"
+          className="app-card app-card-hover-blue p-4 cursor-pointer flex flex-col justify-between"
           style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}>
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-sm font-semibold flex items-center gap-1.5"
-              style={{ color: 'var(--app-text2)' }}>
-              <Calendar size={14} style={{ color: 'var(--app-text3)' }} />
-              {upcomingEvents.length > 0 ? 'Nächster Termin' : 'Termine'}
-            </p>
-            <ArrowRight size={14} style={{ color: 'var(--app-text3)' }} />
-          </div>
           {upcomingEvents.length > 0 ? (() => {
             const e = upcomingEvents[0];
             const d = new Date(e.event_date);
             return (
-              <div className="flex items-center gap-2.5">
-                <div className="rounded-xl px-2 py-1.5 text-center min-w-[40px] shrink-0"
+              <>
+                <div className="inline-flex flex-col items-center self-start rounded-lg px-2 py-1 mb-2"
                   style={{ background: 'var(--app-card)', border: '1px solid var(--app-border)' }}>
-                  <p className="text-[9px] font-bold uppercase" style={{ color: 'var(--app-gold)' }}>
+                  <span className="text-[9px] font-bold uppercase" style={{ color: 'var(--app-text2)' }}>
                     {d.toLocaleDateString('de-DE', { weekday: 'short' })}
-                  </p>
-                  <p className="text-base font-extrabold leading-tight" style={{ color: 'var(--app-text)' }}>
+                  </span>
+                  <span className="text-sm font-extrabold leading-tight" style={{ color: 'var(--app-text)' }}>
                     {d.getDate()}
-                  </p>
+                  </span>
                 </div>
-                <p className="text-xs font-bold leading-snug line-clamp-2" style={{ color: 'var(--app-text)' }}>
-                  {e.title}
-                </p>
-              </div>
+                <div>
+                  <p className="text-xs font-bold leading-snug line-clamp-2" style={{ color: 'var(--app-text)' }}>
+                    {e.title}
+                  </p>
+                  <p className="text-[10px] mt-1" style={{ color: 'var(--app-text3)' }}>Nächster Termin</p>
+                </div>
+              </>
             );
           })() : (
-            <p className="text-xs text-center py-3 italic" style={{ color: 'var(--app-text3)' }}>
-              Keine anstehenden Termine.
-            </p>
+            <>
+              <Calendar size={18} style={{ color: 'var(--app-text3)' }} />
+              <p className="text-xs italic" style={{ color: 'var(--app-text3)' }}>
+                Keine anstehenden Termine.
+              </p>
+            </>
           )}
         </div>
       </div>
 
-      {/* ── Bento-Paar 2: Namaz Lernen + Qibla ── */}
+      {/* ── Bento-Paar 2: Namaz Lernen + Qibla ──
+          Aus dem Mockup uebernommen: Lernen als kompakte Ring+Text-Zeile
+          (gleiche conic-gradient-Ring-Technik wie die Abschnitts-Ringe auf
+          /learn selbst, nur groesser), Qibla auf ein reines Icon mit Label
+          reduziert statt der vorherigen zwei Textzeilen. */}
       <div className="stagger-5 grid grid-cols-2 gap-3">
         <div
           onClick={() => router.push('/learn')}
-          className="app-card p-4 flex flex-col items-start gap-3 cursor-pointer active:opacity-80 transition-opacity"
+          className="app-card p-4 flex items-center gap-2.5 cursor-pointer active:opacity-80 transition-opacity"
           style={{ background: 'var(--app-gold-dim)', border: '1px solid var(--app-gold)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
         >
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-            style={{ background: 'rgba(201,162,60,0.2)', border: '1px solid var(--app-gold)' }}>
-            <GraduationCap size={22} style={{ color: 'var(--app-gold)' }} />
+          <div className="relative w-10 h-10 rounded-full shrink-0"
+            style={{ background: `conic-gradient(var(--app-gold) ${learnTotal ? (learnDone / learnTotal) * 360 : 0}deg, var(--app-border) 0deg)` }}>
+            <div className="absolute inset-[3px] rounded-full flex items-center justify-center" style={{ background: 'var(--app-card)' }}>
+              <span className="text-[9px] font-extrabold" style={{ color: 'var(--app-gold)' }}>
+                {learnTotal ? Math.round((learnDone / learnTotal) * 100) : 0}%
+              </span>
+            </div>
           </div>
-          <div>
-            <p className="font-extrabold text-[13px] leading-snug" style={{ color: 'var(--app-gold)' }}>Namaz mit Übersetzung</p>
-            <p className="text-[10px] mt-0.5" style={{ color: 'var(--app-text2)' }}>Wort für Wort lernen</p>
+          <div className="min-w-0">
+            <p className="font-extrabold text-[13px] leading-snug" style={{ color: 'var(--app-gold)' }}>Namaz Lernen</p>
+            <p className="text-[10px] mt-0.5" style={{ color: 'var(--app-text2)' }}>{learnDone} von {learnTotal} Wörtern</p>
           </div>
         </div>
 
         <div
           onClick={() => router.push('/qibla')}
-          className="app-card p-4 flex flex-col items-start gap-3 cursor-pointer active:opacity-80 transition-opacity"
+          className="app-card p-4 flex flex-col justify-between cursor-pointer active:opacity-80 transition-opacity"
           style={{ background: 'var(--app-emerald-dim)', border: '1px solid var(--app-emerald)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
         >
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-            style={{ background: 'rgba(10,92,62,0.12)', border: '1px solid var(--app-emerald)' }}>
-            <Compass size={20} style={{ color: 'var(--app-emerald)' }} />
+          <div className="w-9 h-9 rounded-full flex items-center justify-center self-end shrink-0"
+            style={{ border: '2px solid var(--app-emerald)' }}>
+            <Compass size={18} style={{ color: 'var(--app-emerald)' }} />
           </div>
-          <div>
-            <p className="font-extrabold text-[13px] leading-snug" style={{ color: 'var(--app-emerald)' }}>Qibla-Richtung</p>
-            <p className="text-[10px] mt-0.5" style={{ color: 'var(--app-text2)' }}>Kompass zur Kaaba</p>
-          </div>
+          <p className="font-extrabold text-[13px]" style={{ color: 'var(--app-emerald)' }}>Qibla</p>
         </div>
       </div>
 
