@@ -51,7 +51,7 @@ export default function ZikrWidget({ userId }: { userId: string }) {
         </p>
         <ArrowRight size={14} style={{ color: 'var(--app-text3)' }} />
       </div>
-      <div className="flex justify-around items-center">
+      <div className="flex justify-between items-center">
         <Ring color="var(--app-rose)" percent={data.zikr1} label="Tasbih" />
         <Ring color="var(--app-blue)" percent={data.zikr2} label="Istighfar" />
         <Ring color="var(--app-gold)" percent={data.zikr3} label="Dua" />

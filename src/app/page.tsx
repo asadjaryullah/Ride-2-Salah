@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useTransitionRouter } from 'next-view-transitions';
 import { supabase } from '@/lib/supabase';
-import { Loader2, AlertTriangle, ArrowRight, Calendar, Settings, Bell, GraduationCap, BookOpen, Compass, ChevronRight } from "lucide-react";
+import { Loader2, AlertTriangle, ArrowRight, Calendar, Settings, Bell, GraduationCap, BookOpen, Compass } from "lucide-react";
 import { LESSON_KIND_LABEL, formatLessonDate, loadLessonProgress } from '@/lib/lessons';
 import ZikrWidget from '@/components/ZikrWidget';
 import TodayCard from '@/components/TodayCard';
@@ -679,101 +679,50 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* ── Zikr Widget ── */}
-      <div className="stagger-3"><ZikrWidget userId={user.id} /></div>
+      {/* ── Bento-Paar 1: Zikr + Termine ── */}
+      <div className="stagger-3 grid grid-cols-2 gap-3">
+        <ZikrWidget userId={user.id} />
 
-      {/* ── Events Karte ── */}
-      <div onClick={() => router.push('/events')}
-        className="stagger-5 app-card app-card-hover-blue p-4 cursor-pointer">
-        <div className="flex items-center justify-between mb-3">
-          <p className="text-sm font-semibold flex items-center gap-1.5"
-            style={{ color: 'var(--app-text2)' }}>
-            <Calendar size={14} style={{ color: 'var(--app-text3)' }} />
-            {upcomingEvents.length > 0 ? 'Nächster Termin' : 'Termine'}
-          </p>
-          <ArrowRight size={14} style={{ color: 'var(--app-text3)' }} />
-        </div>
-        {upcomingEvents.length > 0 ? (
-          <div className="space-y-2.5">
-            {upcomingEvents.map(e => {
-              const d = new Date(e.event_date);
-              return (
-                <div key={e.id} className="flex items-center gap-3">
-                  <div className="rounded-xl px-2 py-1.5 text-center min-w-[40px]"
-                    style={{ background: 'var(--app-card)', border: '1px solid var(--app-border)' }}>
-                    <p className="text-[9px] font-bold uppercase" style={{ color: 'var(--app-gold)' }}>
-                      {d.toLocaleDateString('de-DE', { weekday: 'short' })}
-                    </p>
-                    <p className="text-base font-extrabold leading-tight" style={{ color: 'var(--app-text)' }}>
-                      {d.getDate()}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold" style={{ color: 'var(--app-text)' }}>{e.title}</p>
-                    <p className="text-[11px]" style={{ color: 'var(--app-text2)' }}>
-                      {d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="text-sm text-center py-3 italic" style={{ color: 'var(--app-text3)' }}>
-            Keine anstehenden Termine.
-          </p>
-        )}
-      </div>
-
-      {/* ── Khutba & Dars ── */}
-      {latestLesson && (
-        <div onClick={() => router.push(`/lessons/${latestLesson.id}`)}
-          className="stagger-5 app-card app-card-hover p-4 cursor-pointer">
-          <div className="flex items-center justify-between mb-2">
+        <div onClick={() => router.push('/events')}
+          className="app-card app-card-hover-blue p-4 cursor-pointer flex flex-col"
+          style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}>
+          <div className="flex items-center justify-between mb-3">
             <p className="text-sm font-semibold flex items-center gap-1.5"
               style={{ color: 'var(--app-text2)' }}>
-              <BookOpen size={14} style={{ color: 'var(--app-text3)' }} />
-              {LESSON_KIND_LABEL[latestLesson.kind]} vom {formatLessonDate(latestLesson.delivered_on)}
+              <Calendar size={14} style={{ color: 'var(--app-text3)' }} />
+              {upcomingEvents.length > 0 ? 'Nächster Termin' : 'Termine'}
             </p>
             <ArrowRight size={14} style={{ color: 'var(--app-text3)' }} />
           </div>
-          <p className="font-extrabold text-[15px] leading-snug" style={{ color: 'var(--app-text)' }}>{latestLesson.title}</p>
-          <div className="flex items-center gap-2 mt-2">
-            {/* Fortschrittsbalken: transition-[width] mit Absicht, siehe Fortschrittsbalken in history */}
-            <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--app-border)' }}>
-              <div className="h-full rounded-full transition-[width] duration-500"
-                style={{
-                  width: `${latestLesson.cardIds.length ? Math.round(100 * lessonLearned / latestLesson.cardIds.length) : 0}%`,
-                  background: lessonLearned === latestLesson.cardIds.length && latestLesson.cardIds.length > 0 ? 'var(--app-emerald)' : 'var(--app-gold)',
-                }} />
-            </div>
-            <span className="text-[11px] font-bold tabular-nums" style={{ color: 'var(--app-text2)' }}>
-              {lessonLearned}/{latestLesson.cardIds.length} Karten
-            </span>
-          </div>
+          {upcomingEvents.length > 0 ? (() => {
+            const e = upcomingEvents[0];
+            const d = new Date(e.event_date);
+            return (
+              <div className="flex items-center gap-2.5">
+                <div className="rounded-xl px-2 py-1.5 text-center min-w-[40px] shrink-0"
+                  style={{ background: 'var(--app-card)', border: '1px solid var(--app-border)' }}>
+                  <p className="text-[9px] font-bold uppercase" style={{ color: 'var(--app-gold)' }}>
+                    {d.toLocaleDateString('de-DE', { weekday: 'short' })}
+                  </p>
+                  <p className="text-base font-extrabold leading-tight" style={{ color: 'var(--app-text)' }}>
+                    {d.getDate()}
+                  </p>
+                </div>
+                <p className="text-xs font-bold leading-snug line-clamp-2" style={{ color: 'var(--app-text)' }}>
+                  {e.title}
+                </p>
+              </div>
+            );
+          })() : (
+            <p className="text-xs text-center py-3 italic" style={{ color: 'var(--app-text3)' }}>
+              Keine anstehenden Termine.
+            </p>
+          )}
         </div>
-      )}
+      </div>
 
-      {/* ── Featured 2-col grid ── */}
+      {/* ── Bento-Paar 2: Namaz Lernen + Qibla ── */}
       <div className="stagger-5 grid grid-cols-2 gap-3">
-        {/* This Week With Huzoor */}
-        <a
-          href="https://www.youtube.com/results?search_query=this+week+with+huzoor"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="app-card p-4 flex flex-col items-start gap-3 active:opacity-60 transition-opacity"
-          style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', textDecoration: 'none' }}
-        >
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: '#FF0000' }}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="white"><path d="M8 5v14l11-7z"/></svg>
-          </div>
-          <div>
-            <p className="font-extrabold text-[13px] leading-snug" style={{ color: 'var(--app-text)' }}>This Week With Huzoor</p>
-            <p className="text-[10px] mt-0.5" style={{ color: 'var(--app-text3)' }}>YouTube · MTA</p>
-          </div>
-        </a>
-
-        {/* Namaz Lernen */}
         <div
           onClick={() => router.push('/learn')}
           className="app-card p-4 flex flex-col items-start gap-3 cursor-pointer active:opacity-80 transition-opacity"
@@ -789,24 +738,71 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Qibla-Richtung - eigene Zeile ueber beide Spalten, weil es ein
-            Werkzeug ist (Kompass), kein "Inhalt zum Stoebern" wie die
-            beiden Kacheln daneben - deshalb bewusst anders aufgebaut. */}
         <div
           onClick={() => router.push('/qibla')}
-          className="app-card col-span-2 p-4 flex items-center gap-3 cursor-pointer active:opacity-80 transition-opacity"
-          style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
+          className="app-card p-4 flex flex-col items-start gap-3 cursor-pointer active:opacity-80 transition-opacity"
+          style={{ background: 'var(--app-emerald-dim)', border: '1px solid var(--app-emerald)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
         >
           <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-            style={{ background: 'var(--app-emerald-dim)', border: '1px solid var(--app-emerald)' }}>
+            style={{ background: 'rgba(10,92,62,0.12)', border: '1px solid var(--app-emerald)' }}>
             <Compass size={20} style={{ color: 'var(--app-emerald)' }} />
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-extrabold text-[13px] leading-snug" style={{ color: 'var(--app-text)' }}>Qibla-Richtung</p>
-            <p className="text-[10px] mt-0.5" style={{ color: 'var(--app-text3)' }}>Kompass zur Kaaba</p>
+          <div>
+            <p className="font-extrabold text-[13px] leading-snug" style={{ color: 'var(--app-emerald)' }}>Qibla-Richtung</p>
+            <p className="text-[10px] mt-0.5" style={{ color: 'var(--app-text2)' }}>Kompass zur Kaaba</p>
           </div>
-          <ChevronRight size={18} style={{ color: 'var(--app-text3)' }} />
         </div>
+      </div>
+
+      {/* ── Bento-Paar 3: This Week With Huzoor + Khutba/Dars (ohne Dars
+          allein ueber beide Spalten, wie zuvor bei Qibla) ── */}
+      <div className="stagger-5 grid grid-cols-2 gap-3">
+        <a
+          href="https://www.youtube.com/results?search_query=this+week+with+huzoor"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`app-card p-4 flex flex-col items-start gap-3 active:opacity-60 transition-opacity ${!latestLesson ? 'col-span-2' : ''}`}
+          style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', textDecoration: 'none' }}
+        >
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: '#FF0000' }}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="white"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+          <div>
+            <p className="font-extrabold text-[13px] leading-snug" style={{ color: 'var(--app-text)' }}>This Week With Huzoor</p>
+            <p className="text-[10px] mt-0.5" style={{ color: 'var(--app-text3)' }}>YouTube · MTA</p>
+          </div>
+        </a>
+
+        {latestLesson && (
+          <div onClick={() => router.push(`/lessons/${latestLesson.id}`)}
+            className="app-card app-card-hover p-4 flex flex-col items-start gap-3 cursor-pointer"
+            style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}>
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+              style={{ background: 'var(--app-gold-dim)', border: '1px solid var(--app-gold)' }}>
+              <BookOpen size={20} style={{ color: 'var(--app-gold)' }} />
+            </div>
+            <div className="w-full">
+              <p className="text-[9px] font-bold uppercase tracking-wide" style={{ color: 'var(--app-text3)' }}>
+                {LESSON_KIND_LABEL[latestLesson.kind]} · {formatLessonDate(latestLesson.delivered_on)}
+              </p>
+              <p className="font-extrabold text-[13px] leading-snug mt-0.5 line-clamp-2" style={{ color: 'var(--app-text)' }}>
+                {latestLesson.title}
+              </p>
+              <div className="flex items-center gap-1.5 mt-2">
+                <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--app-border)' }}>
+                  <div className="h-full rounded-full transition-[width] duration-500"
+                    style={{
+                      width: `${latestLesson.cardIds.length ? Math.round(100 * lessonLearned / latestLesson.cardIds.length) : 0}%`,
+                      background: lessonLearned === latestLesson.cardIds.length && latestLesson.cardIds.length > 0 ? 'var(--app-emerald)' : 'var(--app-gold)',
+                    }} />
+                </div>
+                <span className="text-[9px] font-bold tabular-nums shrink-0" style={{ color: 'var(--app-text2)' }}>
+                  {lessonLearned}/{latestLesson.cardIds.length}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ── Dynamic Quick Links ── */}
