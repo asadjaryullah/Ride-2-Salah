@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useTransitionRouter } from 'next-view-transitions';
-import { ArrowRight } from "lucide-react";
 import { todayBerlin } from '@/lib/date';
 
 export default function ZikrWidget({ userId }: { userId: string }) {
@@ -44,13 +43,10 @@ export default function ZikrWidget({ userId }: { userId: string }) {
         transition: 'border-color 0.2s ease-out, box-shadow 0.2s ease-out, transform 0.15s ease-out',
       }}
     >
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-sm font-semibold"
-          style={{ color: 'var(--app-text2)' }}>
-          Täglicher Zikr
-        </p>
-        <ArrowRight size={14} style={{ color: 'var(--app-text3)' }} />
-      </div>
+      <p className="text-xs font-bold mb-2.5"
+        style={{ color: 'var(--app-text2)' }}>
+        Zikr
+      </p>
       <div className="flex justify-between items-center">
         <Ring color="var(--app-rose)" percent={data.zikr1} label="Tasbih" />
         <Ring color="var(--app-blue)" percent={data.zikr2} label="Istighfar" />
