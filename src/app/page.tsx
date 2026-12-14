@@ -533,9 +533,14 @@ export default function HomePage() {
           Moment auf der Seite, weil dort tatsaechlich etwas Begrenztes
           (Status + Aktionen) sitzt. Alles davor ist einfach Seiteninhalt. */}
       <div className="stagger-1 flex items-center justify-between pt-1">
-        <p className="text-base font-semibold" style={{ color: 'var(--app-text)' }}>
-          Salam, {firstName}
-        </p>
+        <div>
+          <p className="greet-ar" style={{ fontFamily: 'var(--font-amiri)', fontSize: 15, color: 'var(--app-gold)', direction: 'rtl', margin: '0 0 1px' }}>
+            <span>السلام</span> <span>عليكم</span> <span>ورحمة</span> <span>الله</span> <span>وبركاته</span>
+          </p>
+          <p className="greet-name-anim text-base font-semibold" style={{ color: 'var(--app-text)', margin: 0 }}>
+            Salam, {firstName}
+          </p>
+        </div>
         <div className="flex items-center gap-2.5">
           <div className="relative w-9 h-9 shrink-0"
             title="20 Jahre Bashier Moschee"
