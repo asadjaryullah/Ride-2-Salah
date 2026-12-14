@@ -239,7 +239,12 @@ export default function TodayCard(p: Props) {
         transition: 'background-color 0.3s ease-out, border-color 0.3s ease-out, box-shadow 0.3s ease-out',
       }}>
 
-      <div className="absolute right-4 top-9 text-[68px] opacity-[0.07] select-none pointer-events-none leading-none">
+      {/* Sitzt bewusst nur in der Kopfzeile ("Naechstes Gebet heute"), nicht
+          mehr tiefer - seit dem Split-Flap-/Wisch-Griff-Umbau ist die Karte
+          enger gepackt, und bei 68px ueberlappte das Wasserzeichen die
+          Countdown-Zahl/Flap-Ziffern direkt (je nach Emoji-Eigenfarbe trotz
+          7% Deckkraft deutlich sichtbar, z.B. beim orange-rosa "Maghrib"). */}
+      <div className="absolute right-3 top-2 text-[38px] opacity-[0.08] select-none pointer-events-none leading-none">
         {icon}
       </div>
 
