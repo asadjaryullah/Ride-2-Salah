@@ -469,6 +469,89 @@
 .animate-sawab-text        { animation: count-fade-in 0.32s ease-out 260ms both; }
 .animate-section-celebrate { animation: section-celebrate 0.8s ease-out; }
 
+/* ── BEGRUESSUNG: Wort-fuer-Wort-Einblendung ──────────────────────
+   Gemeinsam im Bento-Startseiten-Mockup entworfen und von dort
+   uebernommen: der arabische Gruss blendet wortweise ein, "Salam,
+   {Name}" folgt leicht verzoegert. */
+@keyframes greet-word-in { to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes greet-fade-in { to { opacity: 1; } }
+.greet-ar span {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(5px) scale(0.92);
+  animation: greet-word-in 0.5s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+.greet-name-anim { opacity: 0; animation: greet-fade-in 0.4s ease-out 820ms forwards; }
+
+/* ── SPLIT-FLAP-COUNTDOWN ──────────────────────────────────────────
+   Jede Ziffer kippt wie am Flughafen-Anzeiger statt sich einfach
+   auszutauschen - FlapDigit in TodayCard.tsx steuert per Ref, wann
+   geflippt wird, hier nur die reine 3D-Optik. */
+.flap-digits {
+  display: flex;
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.flap { position: relative; width: 22px; height: 30px; perspective: 240px; }
+.flap + .flap { border-left: 1px solid var(--app-border); }
+.flap-face {
+  position: absolute; inset: 0;
+  backface-visibility: hidden;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 16px;
+}
+.flap-face::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px;
+  background: var(--app-border); opacity: 0.8;
+}
+.flap-back { transform: rotateX(180deg); }
+.flap-digit {
+  position: absolute; inset: 0; transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.37, 0, 0.63, 1);
+}
+.flap.flip .flap-digit { transform: rotateX(-180deg); }
+
+/* ── WISCH-ZUM-ANBIETEN ───────────────────────────────────────────
+   Ersetzt den reinen Tap-Button fuers Fahrt-Anbieten: Ziehen nach
+   rechts bestaetigt, statt eines normalen Tap-Buttons - Ping-Pong-
+   Hinweis pendelt leicht, solange man es noch nicht probiert hat. */
+.swipe-track {
+  position: relative;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--app-gold-dim);
+  border: 1px solid var(--app-gold);
+  display: flex; align-items: center;
+  padding: 4px;
+  overflow: hidden;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+.swipe-track.confirmed { background: var(--app-emerald-dim); border-color: var(--app-emerald); }
+.swipe-label {
+  position: absolute; left: 0; right: 0; text-align: center;
+  font-size: 12px; font-weight: 700; color: var(--app-gold);
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+.swipe-track.confirmed .swipe-label { color: var(--app-emerald); }
+.swipe-thumb {
+  position: relative; z-index: 2;
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--app-gold); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  touch-action: none; cursor: grab;
+  transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.3s ease;
+}
+.swipe-track.confirmed .swipe-thumb { background: var(--app-emerald); }
+.swipe-thumb.hint { animation: swipe-pingpong 2.4s ease-in-out infinite; }
+@keyframes swipe-pingpong {
+  0%, 100% { transform: translateX(0); }
+  45%      { transform: translateX(16px); }
+  70%      { transform: translateX(4px); }
+}
+
 /* ═══════════════════════════════════════════
    VIEW TRANSITIONS
 ═══════════════════════════════════════════ */
@@ -533,6 +616,9 @@
      blenden nur ein. Die Aussage bleibt, das Herumspringen nicht. */
   .animate-sawab-ring { animation: none; opacity: 0; }
   .animate-sawab-mark { animation: fade-in 0.2s ease both; }
+  .greet-ar span, .greet-name-anim { animation: none; opacity: 1; transform: none; }
+  .flap-digit { transition: none; }
+  .swipe-thumb.hint { animation: none; }
   .animate-sawab-text { animation: fade-in 0.2s ease 0.1s both; }
   /* Druckreaktion ohne Bewegung: Deckkraft statt Groessenaenderung */
   .press-feedback button:not(:disabled) { transition: opacity 0.12s ease; }
