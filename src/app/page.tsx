@@ -694,8 +694,11 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* ── Bento-Paar 1: Zikr + Termine ── */}
-      <div className="stagger-3 grid grid-cols-2 gap-3">
+      {/* ── Bento-Paar 1: Zikr + Termine ──
+          Spaltenverhaeltnis 1fr/1.3fr wie im Mockup statt gleicher
+          Breite - die beiden Kacheln sollen bewusst unterschiedlich
+          gross wirken, nicht wie zwei haelftig geteilte Boxen. */}
+      <div className="stagger-3 grid gap-3" style={{ gridTemplateColumns: '1fr 1.3fr' }}>
         <ZikrWidget userId={user.id} />
 
         <div onClick={() => router.push('/events')}
@@ -738,23 +741,25 @@ export default function HomePage() {
           Aus dem Mockup uebernommen: Lernen als kompakte Ring+Text-Zeile
           (gleiche conic-gradient-Ring-Technik wie die Abschnitts-Ringe auf
           /learn selbst, nur groesser), Qibla auf ein reines Icon mit Label
-          reduziert statt der vorherigen zwei Textzeilen. */}
-      <div className="stagger-5 grid grid-cols-2 gap-3">
+          reduziert statt der vorherigen zwei Textzeilen. Blau statt Gold
+          fuer Lernen und 1.2fr/1fr-Spaltenverhaeltnis, beides exakt wie
+          im Mockup. */}
+      <div className="stagger-5 grid gap-3" style={{ gridTemplateColumns: '1.2fr 1fr' }}>
         <div
           onClick={() => router.push('/learn')}
           className="app-card p-4 flex items-center gap-2.5 cursor-pointer active:opacity-80 transition-opacity"
-          style={{ background: 'var(--app-gold-dim)', border: '1px solid var(--app-gold)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
+          style={{ background: 'var(--app-blue-dim)', border: '1px solid var(--app-blue)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
         >
           <div className="relative w-10 h-10 rounded-full shrink-0"
-            style={{ background: `conic-gradient(var(--app-gold) ${learnTotal ? (learnDone / learnTotal) * 360 : 0}deg, var(--app-border) 0deg)` }}>
+            style={{ background: `conic-gradient(var(--app-blue) ${learnTotal ? (learnDone / learnTotal) * 360 : 0}deg, var(--app-border) 0deg)` }}>
             <div className="absolute inset-[3px] rounded-full flex items-center justify-center" style={{ background: 'var(--app-card)' }}>
-              <span className="text-[9px] font-extrabold" style={{ color: 'var(--app-gold)' }}>
+              <span className="text-[9px] font-extrabold" style={{ color: 'var(--app-blue)' }}>
                 {learnTotal ? Math.round((learnDone / learnTotal) * 100) : 0}%
               </span>
             </div>
           </div>
           <div className="min-w-0">
-            <p className="font-extrabold text-[13px] leading-snug" style={{ color: 'var(--app-gold)' }}>Namaz Lernen</p>
+            <p className="font-extrabold text-[13px] leading-snug" style={{ color: 'var(--app-blue)' }}>Namaz Lernen</p>
             <p className="text-[10px] mt-0.5" style={{ color: 'var(--app-text2)' }}>{learnDone} von {learnTotal} Wörtern</p>
           </div>
         </div>
