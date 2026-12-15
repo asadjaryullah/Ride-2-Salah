@@ -36,7 +36,12 @@ export default function ZikrWidget({ userId }: { userId: string }) {
   return (
     <div
       onClick={() => router.push('/namaz')}
-      className="w-full rounded-[18px] p-4 cursor-pointer app-card-hover-emerald active:scale-[0.97]"
+      /* h-full + flex-col justify-center: die Kachel wird von ihrer
+         Grid-Reihe auf die Hoehe der Termine-Kachel daneben gestreckt
+         (mehr Inhalt dort) - ohne das hier haengen die drei Ringe oben
+         fest und lassen darunter sichtbar Luft, wirkt unsymmetrisch.
+         Jetzt sitzen sie mittig in der gesamten verfuegbaren Hoehe. */
+      className="w-full h-full rounded-[18px] p-4 cursor-pointer app-card-hover-emerald active:scale-[0.97] flex flex-col justify-center"
       style={{
         background: 'var(--app-surface2)',
         border: '1px solid var(--app-border)',
