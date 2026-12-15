@@ -698,7 +698,7 @@ export default function HomePage() {
           Spaltenverhaeltnis 1fr/1.3fr wie im Mockup statt gleicher
           Breite - die beiden Kacheln sollen bewusst unterschiedlich
           gross wirken, nicht wie zwei haelftig geteilte Boxen. */}
-      <div className="stagger-3 grid gap-3" style={{ gridTemplateColumns: '1fr 1.3fr' }}>
+      <div className="stagger-3 grid gap-3" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.3fr)' }}>
         <ZikrWidget userId={user.id} />
 
         <div onClick={() => router.push('/events')}
@@ -744,7 +744,7 @@ export default function HomePage() {
           reduziert statt der vorherigen zwei Textzeilen. Blau statt Gold
           fuer Lernen und 1.2fr/1fr-Spaltenverhaeltnis, beides exakt wie
           im Mockup. */}
-      <div className="stagger-5 grid gap-3" style={{ gridTemplateColumns: '1.2fr 1fr' }}>
+      <div className="stagger-5 grid gap-3" style={{ gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1fr)' }}>
         <div
           onClick={() => router.push('/learn')}
           className="app-card p-4 flex items-center gap-2.5 cursor-pointer active:opacity-80 transition-opacity"
