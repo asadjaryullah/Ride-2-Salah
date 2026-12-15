@@ -231,7 +231,13 @@ export default function LearnPage() {
               const learnedCount = sw.filter(w => progress[w.id]?.learned).length;
               const isActive = section === sec;
               const done = sw.length > 0 && learnedCount === sw.length;
-              const span = sw.length >= 18 ? 'col-span-4' : sw.length <= 4 ? 'col-span-1' : 'col-span-2';
+              /* Vier statt drei Stufen: vorher lagen z.B. Al-Ichlaas (12
+                 Woerter) und Tahmied (8) als gleich breite col-span-2
+                 nebeneinander, obwohl deren Inhalt sich deutlich
+                 unterscheidet - eine zusaetzliche Stufe gibt dem laengeren
+                 Abschnitt mehr Platz, statt alles zwischen 5 und 17
+                 Woertern pauschal auf 50% zu kappen. */
+              const span = sw.length >= 18 ? 'col-span-4' : sw.length >= 10 ? 'col-span-3' : sw.length >= 5 ? 'col-span-2' : 'col-span-1';
               const isSmall = span === 'col-span-1';
               const firstLetter = sw[0]?.arabic?.trim()?.[0] ?? '';
               const ringDeg = sw.length ? (learnedCount / sw.length) * 360 : 0;
