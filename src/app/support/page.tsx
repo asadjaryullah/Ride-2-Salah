@@ -27,7 +27,7 @@ export default function SupportPage() {
           <div className="space-y-3">
             <button
               onClick={() => openWhatsAppChat(SUPPORT_WHATSAPP, "Salam, ich habe eine Frage zu Ride 2 Salah:")}
-              className="w-full flex items-center gap-3 p-4 rounded-xl text-left active:scale-[0.98] transition-transform"
+              className="w-full flex items-center gap-3 p-4 rounded-xl text-left active:scale-[0.97] transition-transform"
               style={{ background: 'var(--app-emerald-dim)', border: '1px solid var(--app-emerald)' }}
             >
               <div className="p-2 rounded-full" style={{ background: 'rgba(10,92,62,0.15)' }}>
@@ -41,7 +41,7 @@ export default function SupportPage() {
 
             <a
               href={`mailto:${SUPPORT_EMAIL}`}
-              className="w-full flex items-center gap-3 p-4 rounded-xl text-left active:scale-[0.98] transition-transform"
+              className="w-full flex items-center gap-3 p-4 rounded-xl text-left active:scale-[0.97] transition-transform"
               style={{ background: 'var(--app-gold-dim)', border: '1px solid var(--app-gold)' }}
             >
               <div className="p-2 rounded-full" style={{ background: 'rgba(160,120,32,0.15)' }}>

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { sendPushToAll } from "@/lib/webpush";
+import { sendPushToAll, sendPushToUser } from "@/lib/webpush";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -87,6 +87,7 @@ export async function GET(req: Request) {
     sent += await handlePrayerPushes(today, nowHHMM, logs, debug);
     sent += await handleFixed(today, nowHHMM, ZIKR_TIMES, "zikr", logs, debug);
     sent += await handleEventReminders(logs, debug);
+    sent += await handleInactivityReminders(today, logs, debug);
 
     const weekday = getBerlinWeekday(now, TZ);
     if (weekday === 5) {
@@ -232,6 +233,74 @@ async function handleEventReminders(logs: string[], debug: boolean) {
       );
       if (ok) sent++;
     }
+  }
+
+  return sent;
+}
+
+/**
+ * Erinnerung, wenn jemand genau 3 Tage nicht mehr in der Moschee war -
+ * gleiche Definition von "da gewesen" wie StatsTab in profile/page.tsx
+ * (Fahrer einer abgeschlossenen Fahrt, Mitfahrer einer abgeschlossenen
+ * Fahrt, oder per GPS erkannter Walk-in in mosque_visits). Feuert genau
+ * EINMAL pro Abwesenheits-Episode (Dedup-Schluessel haengt am letzten
+ * Besuchsdatum, nicht am heutigen Datum) - sonst kaeme ab Tag 3 jeden
+ * Tag dieselbe Erinnerung. Wer noch nie da war, bekommt nichts (es gibt
+ * kein "zuletzt da gewesen", von dem aus 3 Tage zaehlen koennten).
+ */
+async function handleInactivityReminders(today: string, logs: string[], debug: boolean) {
+  const supabase = getSupabase();
+  const lastSeen = new Map<string, string>(); // user_id -> juengstes Datum (YYYY-MM-DD)
+
+  const bump = (userId: string | null | undefined, date: string | null | undefined) => {
+    if (!userId || !date) return;
+    const d = date.slice(0, 10);
+    const cur = lastSeen.get(userId);
+    if (!cur || d > cur) lastSeen.set(userId, d);
+  };
+
+  const { data: driverRides } = await supabase
+    .from("rides")
+    .select("driver_id, ride_date")
+    .eq("status", "completed");
+  driverRides?.forEach((r) => bump(r.driver_id, r.ride_date));
+
+  const { data: passengerBookings } = await supabase
+    .from("bookings")
+    .select("passenger_id, rides!inner(ride_date, status)")
+    .eq("rides.status", "completed");
+  passengerBookings?.forEach((b: any) => bump(b.passenger_id, b.rides?.ride_date));
+
+  const { data: visits } = await supabase.from("mosque_visits").select("user_id, visit_date");
+  visits?.forEach((v) => bump(v.user_id, v.visit_date));
+
+  const threeDaysAgo = (() => {
+    const d = new Date(today + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() - 3);
+    return d.toISOString().slice(0, 10);
+  })();
+
+  let sent = 0;
+  for (const [userId, lastDate] of lastSeen) {
+    if (lastDate !== threeDaysAgo) continue;
+    if (debug) logs.push(`🕌 inactive3d Kandidat: ${userId} (zuletzt ${lastDate})`);
+
+    const key = `inactive3d:${userId}:${lastDate}`;
+    const ok = await sendOnce(
+      key,
+      () => sendPushToUser(
+        userId,
+        {
+          title: "Schon 3 Tage nicht mehr da gewesen 🕌",
+          body: "Vergiss Allah nicht — komm doch wieder zur Moschee.",
+          url: "/",
+        },
+        logs
+      ),
+      logs,
+      debug
+    );
+    if (ok) sent++;
   }
 
   return sent;

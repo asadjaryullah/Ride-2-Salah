@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import { AppSettings } from '@/lib/app-settings';
 
 /* Ohne dieses Plugin ueberlaesst man die Status-Bar-Farbe (Uhrzeit, Akku,
    Empfang oben) dem System-Standard - auf dunklem Grund wuerden dunkle
@@ -24,6 +25,16 @@ async function applyStatusBar(theme: 'light' | 'dark') {
   await StatusBar.setStyle({ style: theme === 'dark' ? Style.Dark : Style.Light }).catch(() => {});
   // Nur fuer Android relevant (iOS zeigt immer den Seiteninhalt durch).
   await StatusBar.setBackgroundColor({ color: theme === 'dark' ? '#07070e' : '#f5f0e8' }).catch(() => {});
+
+  /* Die Flaeche hinter der WKWebView selbst (sichtbar z.B. beim
+     Ueberziehen ueber Seitenanfang/-ende hinaus) folgte bisher nur dem
+     System-Hell-/Dunkelmodus (UITraitCollection), nicht diesem manuell
+     gesetzten Theme - bei System-Dunkelmodus + manuell gewaehltem
+     Hell-Theme war sie dadurch faelschlich dunkel/schwarz, obwohl die
+     Seite selbst hell war. */
+  if (Capacitor.getPlatform() === 'ios') {
+    await AppSettings.setTheme({ theme }).catch(() => {});
+  }
 }
 
 export default function StatusBarManager() {

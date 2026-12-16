@@ -43,6 +43,7 @@ export default function EventsPage() {
   const [events, setEvents] = useState<any[]>([]);
   const [viewDate, setViewDate] = useState(new Date());
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [activeOrg, setActiveOrg] = useState<OrgKey | null>(null);
 
   const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
   const endOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
@@ -159,8 +160,14 @@ export default function EventsPage() {
     return en >= monthStart && s <= monthEnd;
   });
 
+  // Tanzeem antippen filtert die Liste unten auf genau diese - nochmal
+  // antippen hebt die Auswahl wieder auf (zurueck zu "alle").
+  const visibleMonthEvents = activeOrg
+    ? monthEvents.filter(e => normalizeOrg(e.org) === activeOrg)
+    : monthEvents;
+
   return (
-    <main className="min-h-screen flex flex-col items-center p-4 pb-nav-safe" style={{ background: 'var(--app-bg)' }}>
+    <main className="min-h-screen flex flex-col items-center p-4 pt-safe pb-nav-safe" style={{ background: 'var(--app-bg)' }}>
       <div className="w-full max-w-md mb-6">
         <h1 className="text-xl font-bold" style={{ color: 'var(--app-text)' }}>Termine</h1>
       </div>
@@ -230,27 +237,43 @@ export default function EventsPage() {
               })}
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-2 text-[11px]">
-              {(['ansar', 'khuddam', 'atfal', 'lajna', 'nasirat', 'jamaat'] as OrgKey[]).map((k) => (
-                <div key={k} className="flex items-center gap-2 px-2 py-1 rounded-full" style={{ background: 'var(--app-surface2)', border: '1px solid var(--app-border)' }}>
-                  <span className="w-2 h-2 rounded-full" style={{ background: ORG_META[k].color }} />
-                  <span className="font-bold" style={{ color: 'var(--app-text2)' }}>{ORG_META[k].label}</span>
-                </div>
-              ))}
-              <div className="flex items-center gap-2 px-2 py-1 rounded-full" style={{ background: 'var(--app-surface2)', border: '1px solid var(--app-border)' }}>
-                <span className="w-2 h-2 rounded-full" style={{ background: 'var(--app-text)' }} />
-                <span className="font-bold" style={{ color: 'var(--app-text2)' }}>Overlap</span>
-              </div>
+            {/* Fest im 3x2-Raster statt einer scrollenden Zeile - alle
+                Tanzeems bleiben gleichzeitig sichtbar. Antippen filtert die
+                Liste unten; nochmal antippen zeigt wieder alle Termine. */}
+            <div className="mt-6 grid grid-cols-3 gap-2">
+              {(['ansar', 'khuddam', 'atfal', 'lajna', 'nasirat', 'jamaat'] as OrgKey[]).map((k) => {
+                const meta = ORG_META[k];
+                const active = activeOrg === k;
+                return (
+                  <button
+                    key={k}
+                    onClick={() => setActiveOrg(active ? null : k)}
+                    className="flex items-center gap-1.5 px-2 py-2 rounded-xl transition active:scale-[0.97]"
+                    style={{
+                      touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
+                      background: active ? meta.dimColor : 'var(--app-surface2)',
+                      border: `1px solid ${active ? meta.color : 'var(--app-border)'}`,
+                    }}
+                  >
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ background: meta.color }} />
+                    <span className="text-[11px] font-bold truncate" style={{ color: active ? meta.color : 'var(--app-text2)' }}>{meta.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div className="space-y-3 pt-2">
-            <h3 className="text-base font-bold" style={{ color: 'var(--app-text2)' }}>Termine im {monthName}</h3>
+            <h3 className="text-base font-bold" style={{ color: 'var(--app-text2)' }}>
+              {activeOrg ? `${ORG_META[activeOrg].label} im ${monthName}` : `Termine im ${monthName}`}
+            </h3>
 
-            {monthEvents.length === 0 ? (
-              <p className="text-sm italic" style={{ color: 'var(--app-text3)' }}>Keine Termine in diesem Monat.</p>
+            {visibleMonthEvents.length === 0 ? (
+              <p className="text-sm italic" style={{ color: 'var(--app-text3)' }}>
+                {activeOrg ? 'Keine Termine dieser Tanzeem in diesem Monat.' : 'Keine Termine in diesem Monat.'}
+              </p>
             ) : (
-              monthEvents.map(e => {
+              visibleMonthEvents.map(e => {
                 const org = normalizeOrg(e.org);
                 const meta = ORG_META[org];
                 const box = formatDayBox(e);
@@ -324,7 +347,7 @@ export default function EventsPage() {
             onClick={() => setSelectedDay(null)}
           >
             <div
-              className="w-full max-h-[80vh] overflow-y-auto rounded-t-3xl animate-in slide-in-from-bottom-4 duration-300"
+              className="w-full max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-3xl animate-in slide-in-from-bottom-4 duration-300"
               style={{ background: 'var(--app-surface2)', border: '1px solid var(--app-border)', paddingBottom: 'max(calc(env(safe-area-inset-bottom) + 5rem), 5.5rem)' }}
               onClick={(e) => e.stopPropagation()}
             >

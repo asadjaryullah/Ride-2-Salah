@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useTransitionRouter } from 'next-view-transitions';
 import { supabase } from '@/lib/supabase';
-import { Loader2, AlertTriangle, ArrowRight, Calendar, Settings, Bell, GraduationCap, BookOpen } from "lucide-react";
+import { Loader2, AlertTriangle, ArrowRight, Calendar, Settings, Bell, BookOpen, Compass } from "lucide-react";
 import { LESSON_KIND_LABEL, formatLessonDate, loadLessonProgress } from '@/lib/lessons';
+import { loadWords, PROGRESS_KEY as NAMAZ_PROGRESS_KEY } from '@/lib/namaz-words';
 import ZikrWidget from '@/components/ZikrWidget';
 import TodayCard from '@/components/TodayCard';
 import PullToRefresh from '@/components/PullToRefresh';
@@ -79,6 +80,11 @@ export default function HomePage() {
   const router = useTransitionRouter();
 
   const [loading, setLoading] = useState(true);
+  // Mindestanzeige des Ladescreens (Gruss -> Name -> Logo -> Moschee-Name),
+  // damit die Animation bei JEDEM App-Start immer ganz durchlaeuft statt
+  // bei schneller Verbindung/sofortigem "nicht eingeloggt" abgeschnitten
+  // zu werden - haengt bewusst nicht am echten Ladezustand.
+  const [splashMinElapsed, setSplashMinElapsed] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [user, setUser] = useState<any>(null);
   const [notifPerm, setNotifPerm] = useState<string>('granted'); // default: nicht anzeigen
@@ -95,6 +101,10 @@ export default function HomePage() {
     id: string; kind: 'khutba' | 'dars'; delivered_on: string; title: string; topic: string | null; cardIds: string[];
   } | null>(null);
   const [lessonLearned, setLessonLearned] = useState(0);
+  // Namaz-Lernen-Fortschritt fuer die Bento-Kachel - rein lokal (localStorage,
+  // wie im Lernbereich selbst), kein Supabase-Zugriff noetig.
+  const [learnTotal, setLearnTotal] = useState(0);
+  const [learnDone, setLearnDone] = useState(0);
   const [nextPrayer, setNextPrayer] = useState<{ id: string; name: string; time: string } | null>(null);
   const [allPrayers, setAllPrayers] = useState<{ id: string; name: string; time: string }[]>([]);
   // Gebet, auf das sich Zusage und Fahrt-Aktionen beziehen. Standard: das nächste.
@@ -115,6 +125,25 @@ export default function HomePage() {
   const [availableDrivers, setAvailableDrivers] = useState<{ name: string; freeSeats: number }[]>([]);
   const [togglingRequest, setTogglingRequest] = useState(false);
   const [togglingMaybe, setTogglingMaybe] = useState(false);
+
+  useEffect(() => {
+    // 4 Schritte blenden nacheinander bis 1.5s ein (splash-step-0..3 in
+    // globals.css) - danach noch etwas Verweildauer, damit das fertige Bild
+    // auch kurz ruhig stehen bleibt statt sofort beim letzten Schritt
+    // wegzuspringen.
+    const t = setTimeout(() => setSplashMinElapsed(true), 2200);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    try {
+      const words = loadWords();
+      setLearnTotal(words.length);
+      const saved = localStorage.getItem(NAMAZ_PROGRESS_KEY);
+      const progress: Record<string, { learned: boolean }> = saved ? JSON.parse(saved) : {};
+      setLearnDone(words.filter(w => progress[w.id]?.learned).length);
+    } catch {}
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -351,30 +380,66 @@ export default function HomePage() {
   };
 
   /* ── LADESCREEN ── */
-  if (loading) {
-    /* Bruecke zwischen nativem Splash (Mark + voller Schriftzug, siehe
-       resources/splash.png) und der eigentlichen Startseite: dieselbe Marke,
-       animiert statt statisch, damit der Uebergang nicht wie ein Bruch in
-       zwei verschiedene Bildschirme wirkt, sondern wie ein durchgehendes
-       Einblenden. */
+  if (loading || !splashMinElapsed) {
+    /* Bei JEDEM App-Start, als vollwertiger Bildschirm - Arabic-Gruss OHNE
+       Kasten (nur Text) ganz oben, individueller Name darunter, grosses
+       schwebendes Logo mit Pulsring in der Mitte, "Ride2Salah"-Markenname
+       darunter, Moschee-Name ganz unten (Reihenfolge nach Nutzer-Vorgabe).
+       Oben/unten per env(safe-area-inset-*) statt fester Werte gepolstert,
+       damit auf jedem iPhone (Dynamic Island, Home-Indicator) nichts unter
+       dem Rand verschwindet. profile.full_name ist oft schon da, bevor
+       dieser Zustand endet (gleicher initApp-Durchlauf) - fehlt er noch
+       (z.B. ausgeloggt), entfaellt die persoenliche Zeile einfach. */
+    const firstName = profile?.full_name?.split(' ')[0];
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center" style={{ background: 'var(--app-bg)' }}>
-        <div className="relative w-24 h-24 flex items-center justify-center">
-          {/* Radar-Puls statt generischem Spinner - "es laedt" kommt aus der
-             Marke selbst statt aus einem beliebigen Web-UI-Element. */}
-          <div className="absolute inset-0 rounded-full animate-pulse-ring" style={{ background: 'var(--app-gold)' }} />
-          <div className="relative w-16 h-16 animate-float">
-            <Image src="/icon.png" alt="Logo" fill className="object-contain"
-              style={{ filter: 'drop-shadow(0 0 20px var(--app-gold-glow))' }} />
+      <div className="flex flex-col items-center justify-center gap-8 px-8 relative overflow-hidden"
+        style={{
+          background: 'var(--app-bg)',
+          height: '100vh',
+          paddingTop: 'calc(2.5rem + env(safe-area-inset-top))',
+          paddingBottom: 'calc(1.75rem + env(safe-area-inset-bottom))',
+        }}>
+        <div className="absolute inset-0 pointer-events-none"
+          style={{ background: 'radial-gradient(ellipse at 50% 42%, var(--app-gold-dim), transparent 62%)' }} />
+
+        {/* Oben: Arabic-Gruss (ohne Kasten) + individueller Name */}
+        <div className="splash-step-0 relative z-10 flex flex-col items-center gap-2 w-full max-w-xs">
+          <p dir="rtl" className="font-arabic text-3xl text-center leading-relaxed"
+            style={{ color: 'var(--app-gold)', textShadow: '0 0 20px var(--app-gold-glow)' }}>
+            السلام عليكم ورحمة الله وبركاته
+          </p>
+          {firstName && (
+            <p className="text-base font-semibold" style={{ color: 'var(--app-text)' }}>
+              Salam, {firstName}
+            </p>
+          )}
+        </div>
+
+        {/* Mitte: Logo/Puls + Markenname - als Teil desselben kompakten,
+            zentrierten Blocks statt per flex-1 ueber den ganzen Bildschirm
+            auseinandergezogen (das liess zu grosse Luecken entstehen). */}
+        <div className="relative z-10 flex flex-col items-center gap-5 w-full max-w-xs">
+          <div className="splash-step-1 relative w-36 h-36 flex items-center justify-center">
+            <div className="absolute inset-0 rounded-full animate-pulse-ring" style={{ background: 'var(--app-gold)' }} />
+            {/* Der Schatten-Filter sitzt bewusst auf diesem Wrapper statt
+                direkt auf dem <Image> - Chromium clippt sonst den unteren
+                Teil des Bildinhalts bei object-contain + drop-shadow
+                zusammen mit einer laufenden CSS-Animation (beobachteter
+                Rendering-Bug: die Pin-Spitze wurde abgeschnitten). */}
+            <div className="relative w-28 h-28 animate-float" style={{ filter: 'drop-shadow(0 0 30px var(--app-gold-glow))' }}>
+              <Image src="/mark.png" alt="Ride2Salah" fill className="object-contain" priority />
+            </div>
           </div>
+
+          <p className="splash-step-2 text-2xl font-extrabold text-center" style={{ color: 'var(--app-text)', letterSpacing: '-0.02em' }}>
+            Ride2Salah
+          </p>
         </div>
-        <p className="stagger-1 mt-6 text-xs font-bold uppercase tracking-[0.2em]" style={{ color: 'var(--app-gold)' }}>
-          Ride2Salah
+
+        {/* Unten: Moschee-Name */}
+        <p className="splash-step-3 relative z-10 text-sm font-semibold" style={{ color: 'var(--app-gold)' }}>
+          Bashier Moschee Bensheim
         </p>
-        {/* 20-Jahre-Jubilaeum - bewusst klein/zweitrangig, die Marke oben bleibt im Fokus */}
-        <div className="stagger-2 relative w-10 h-10 mt-5 opacity-80">
-          <Image src="/jubilaeum.png" alt="20 Jahre Bashier Moschee" fill className="object-contain" />
-        </div>
       </div>
     );
   }
@@ -396,10 +461,12 @@ export default function HomePage() {
             </p>
           </div>
 
-          {/* Logo floating */}
-          <div className="stagger-2 animate-float relative w-36 h-36 mb-2">
-            <Image src="/icon.png" alt="Logo" fill className="object-contain"
-              style={{ filter: 'drop-shadow(0 0 28px var(--app-gold-glow))' }} priority />
+          {/* Logo floating - Schatten-Filter auf dem Wrapper, nicht auf dem
+              <Image> selbst (siehe Kommentar beim Ladescreen-Logo weiter
+              oben: Chromium clippt sonst Bildinhalt bei object-contain +
+              drop-shadow + laufender Animation). */}
+          <div className="stagger-2 animate-float relative w-36 h-36 mb-2" style={{ filter: 'drop-shadow(0 0 28px var(--app-gold-glow))' }}>
+            <Image src="/icon.png" alt="Logo" fill className="object-contain" priority />
           </div>
 
           {/* Brand name */}
@@ -467,7 +534,7 @@ export default function HomePage() {
   const emoji = profile?.gender === 'female' ? '🧕🏻' : '🧔🏻‍♂️';
 
   return (
-    <main className="min-h-screen flex flex-col p-5 gap-5 pb-nav-safe relative z-10"
+    <main className="min-h-screen flex flex-col p-5 pt-safe gap-5 pb-nav-safe relative z-10"
       style={{ background: 'var(--app-bg)' }}>
 
       {/* Einfuehrung beim allerersten Start - zeigt sich selbst nur einmal
@@ -476,11 +543,19 @@ export default function HomePage() {
 
       <PullToRefresh onRefresh={() => setRefreshKey(k => k + 1)}>
 
-      {/* ── Header ── */}
+      {/* ── Begruessung: offen auf dem Hintergrund, keine eigene Box - die
+          naechste Karte (TodayCard) ist der einzige wirklich umrandete
+          Moment auf der Seite, weil dort tatsaechlich etwas Begrenztes
+          (Status + Aktionen) sitzt. Alles davor ist einfach Seiteninhalt. */}
       <div className="stagger-1 flex items-center justify-between pt-1">
-        <p className="text-base font-semibold" style={{ color: 'var(--app-text)' }}>
-          Salam, {firstName}
-        </p>
+        <div>
+          <p className="greet-ar" style={{ fontFamily: 'var(--font-amiri)', fontSize: 15, color: 'var(--app-gold)', direction: 'rtl', margin: '0 0 1px' }}>
+            <span>السلام</span> <span>عليكم</span> <span>ورحمة</span> <span>الله</span> <span>وبركاته</span>
+          </p>
+          <p className="greet-name-anim text-base font-semibold" style={{ color: 'var(--app-text)', margin: 0 }}>
+            Salam, {firstName}
+          </p>
+        </div>
         <div className="flex items-center gap-2.5">
           <div className="relative w-9 h-9 shrink-0"
             title="20 Jahre Bashier Moschee"
@@ -489,7 +564,7 @@ export default function HomePage() {
           </div>
           <button
             onClick={() => router.push('/profile')}
-            className="w-10 h-10 rounded-xl flex items-center justify-center text-lg active:scale-[0.93] transition-transform"
+            className="w-10 h-10 rounded-xl flex items-center justify-center text-lg active:scale-[0.97] transition-transform"
             style={{ background: 'linear-gradient(135deg, var(--app-gold-dim), var(--app-card))', border: '1px solid var(--app-gold)' }}
           >
             {emoji}
@@ -497,20 +572,15 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* ── Arabic ── */}
-      <div className="stagger-2 w-full rounded-3xl relative overflow-hidden"
-        style={{ background: 'var(--app-surface2)', border: '1px solid var(--app-border)' }}>
-        <div className="absolute inset-0 pointer-events-none"
-          style={{ background: 'radial-gradient(ellipse at top, var(--app-gold-dim), transparent 60%)' }} />
-        <div className="relative z-10 py-4 px-6 flex flex-col items-center gap-1">
-          <p className="text-2xl text-center whitespace-nowrap"
-            style={{ fontFamily: 'var(--font-amiri)', color: 'var(--app-gold)', direction: 'rtl', textShadow: '0 0 20px var(--app-gold-glow)' }}>
-            حَيَّ عَلَىٰ ٱلصَّلَاةِ · حَيَّ عَلَىٰ ٱلْفَلَاحِ
-          </p>
-          <p className="text-xs text-center" style={{ color: 'var(--app-text2)' }}>
-            „Kommt zum Gebet, kommt zum Erfolg"
-          </p>
-        </div>
+      {/* ── Adhan-Zitat: direkt auf der Seite, ohne Rahmen/Flaeche ── */}
+      <div className="stagger-2 flex flex-col items-center gap-1.5 px-2">
+        <p className="text-2xl text-center whitespace-nowrap"
+          style={{ fontFamily: 'var(--font-amiri)', color: 'var(--app-gold)', direction: 'rtl', textShadow: '0 0 20px var(--app-gold-glow)' }}>
+          حَيَّ عَلَىٰ ٱلصَّلَاةِ · حَيَّ عَلَىٰ ٱلْفَلَاحِ
+        </p>
+        <p className="text-xs text-center" style={{ color: 'var(--app-text2)' }}>
+          „Kommt zum Gebet, kommt zum Erfolg"
+        </p>
       </div>
 
       {/* ── Heute: Gebet & Fahrt ── */}
@@ -624,89 +694,97 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* ── Zikr Widget ── */}
-      <div className="stagger-3"><ZikrWidget userId={user.id} /></div>
+      {/* ── Bento-Paar 1: Zikr + Termine ──
+          Spaltenverhaeltnis 1fr/1.3fr wie im Mockup statt gleicher
+          Breite - die beiden Kacheln sollen bewusst unterschiedlich
+          gross wirken, nicht wie zwei haelftig geteilte Boxen. */}
+      <div className="stagger-3 grid gap-3" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.3fr)' }}>
+        <ZikrWidget userId={user.id} />
 
-      {/* ── Events Karte ── */}
-      <div onClick={() => router.push('/events')}
-        className="stagger-5 app-card app-card-hover-blue p-4 cursor-pointer">
-        <div className="flex items-center justify-between mb-3">
-          <p className="text-sm font-semibold flex items-center gap-1.5"
-            style={{ color: 'var(--app-text2)' }}>
-            <Calendar size={14} style={{ color: 'var(--app-text3)' }} />
-            {upcomingEvents.length > 0 ? 'Nächster Termin' : 'Termine'}
-          </p>
-          <ArrowRight size={14} style={{ color: 'var(--app-text3)' }} />
-        </div>
-        {upcomingEvents.length > 0 ? (
-          <div className="space-y-2.5">
-            {upcomingEvents.map(e => {
-              const d = new Date(e.event_date);
-              return (
-                <div key={e.id} className="flex items-center gap-3">
-                  <div className="rounded-xl px-2 py-1.5 text-center min-w-[40px]"
-                    style={{ background: 'var(--app-card)', border: '1px solid var(--app-border)' }}>
-                    <p className="text-[9px] font-bold uppercase" style={{ color: 'var(--app-gold)' }}>
-                      {d.toLocaleDateString('de-DE', { weekday: 'short' })}
-                    </p>
-                    <p className="text-base font-extrabold leading-tight" style={{ color: 'var(--app-text)' }}>
-                      {d.getDate()}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold" style={{ color: 'var(--app-text)' }}>{e.title}</p>
-                    <p className="text-[11px]" style={{ color: 'var(--app-text2)' }}>
-                      {d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr
-                    </p>
-                  </div>
+        <div onClick={() => router.push('/events')}
+          className="app-card app-card-hover-blue p-4 cursor-pointer flex flex-col justify-between"
+          style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}>
+          {upcomingEvents.length > 0 ? (() => {
+            const e = upcomingEvents[0];
+            const d = new Date(e.event_date);
+            return (
+              <>
+                <div className="inline-flex flex-col items-center self-start rounded-lg px-2 py-1 mb-2"
+                  style={{ background: 'var(--app-card)', border: '1px solid var(--app-border)' }}>
+                  <span className="text-[9px] font-bold uppercase" style={{ color: 'var(--app-text2)' }}>
+                    {d.toLocaleDateString('de-DE', { weekday: 'short' })}
+                  </span>
+                  <span className="text-sm font-extrabold leading-tight" style={{ color: 'var(--app-text)' }}>
+                    {d.getDate()}
+                  </span>
                 </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="text-sm text-center py-3 italic" style={{ color: 'var(--app-text3)' }}>
-            Keine anstehenden Termine.
-          </p>
-        )}
+                <div>
+                  <p className="text-xs font-bold leading-snug line-clamp-2" style={{ color: 'var(--app-text)' }}>
+                    {e.title}
+                  </p>
+                  <p className="text-[10px] mt-1" style={{ color: 'var(--app-text3)' }}>Nächster Termin</p>
+                </div>
+              </>
+            );
+          })() : (
+            <>
+              <Calendar size={18} style={{ color: 'var(--app-text3)' }} />
+              <p className="text-xs italic" style={{ color: 'var(--app-text3)' }}>
+                Keine anstehenden Termine.
+              </p>
+            </>
+          )}
+        </div>
       </div>
 
-      {/* ── Khutba & Dars ── */}
-      {latestLesson && (
-        <div onClick={() => router.push(`/lessons/${latestLesson.id}`)}
-          className="stagger-5 app-card app-card-hover p-4 cursor-pointer">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-sm font-semibold flex items-center gap-1.5"
-              style={{ color: 'var(--app-text2)' }}>
-              <BookOpen size={14} style={{ color: 'var(--app-text3)' }} />
-              {LESSON_KIND_LABEL[latestLesson.kind]} vom {formatLessonDate(latestLesson.delivered_on)}
-            </p>
-            <ArrowRight size={14} style={{ color: 'var(--app-text3)' }} />
-          </div>
-          <p className="font-extrabold text-[15px] leading-snug" style={{ color: 'var(--app-text)' }}>{latestLesson.title}</p>
-          <div className="flex items-center gap-2 mt-2">
-            {/* Fortschrittsbalken: transition-[width] mit Absicht, siehe Fortschrittsbalken in history */}
-            <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--app-border)' }}>
-              <div className="h-full rounded-full transition-[width] duration-500"
-                style={{
-                  width: `${latestLesson.cardIds.length ? Math.round(100 * lessonLearned / latestLesson.cardIds.length) : 0}%`,
-                  background: lessonLearned === latestLesson.cardIds.length && latestLesson.cardIds.length > 0 ? 'var(--app-emerald)' : 'var(--app-gold)',
-                }} />
+      {/* ── Bento-Paar 2: Namaz Lernen + Qibla ──
+          Aus dem Mockup uebernommen: Lernen als kompakte Ring+Text-Zeile
+          (gleiche conic-gradient-Ring-Technik wie die Abschnitts-Ringe auf
+          /learn selbst, nur groesser), Qibla auf ein reines Icon mit Label
+          reduziert statt der vorherigen zwei Textzeilen. Blau statt Gold
+          fuer Lernen und 1.2fr/1fr-Spaltenverhaeltnis, beides exakt wie
+          im Mockup. */}
+      <div className="stagger-5 grid gap-3" style={{ gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1fr)' }}>
+        <div
+          onClick={() => router.push('/learn')}
+          className="app-card p-4 flex items-center gap-2.5 cursor-pointer active:opacity-80 transition-opacity"
+          style={{ background: 'var(--app-blue-dim)', border: '1px solid var(--app-blue)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
+        >
+          <div className="relative w-10 h-10 rounded-full shrink-0"
+            style={{ background: `conic-gradient(var(--app-blue) ${learnTotal ? (learnDone / learnTotal) * 360 : 0}deg, var(--app-border) 0deg)` }}>
+            <div className="absolute inset-[3px] rounded-full flex items-center justify-center" style={{ background: 'var(--app-card)' }}>
+              <span className="text-[9px] font-extrabold" style={{ color: 'var(--app-blue)' }}>
+                {learnTotal ? Math.round((learnDone / learnTotal) * 100) : 0}%
+              </span>
             </div>
-            <span className="text-[11px] font-bold tabular-nums" style={{ color: 'var(--app-text2)' }}>
-              {lessonLearned}/{latestLesson.cardIds.length} Karten
-            </span>
+          </div>
+          <div className="min-w-0">
+            <p className="font-extrabold text-[13px] leading-snug" style={{ color: 'var(--app-blue)' }}>Namaz Lernen</p>
+            <p className="text-[10px] mt-0.5" style={{ color: 'var(--app-text2)' }}>{learnDone} von {learnTotal} Wörtern</p>
           </div>
         </div>
-      )}
 
-      {/* ── Featured 2-col grid ── */}
+        <div
+          onClick={() => router.push('/qibla')}
+          className="app-card p-4 flex flex-col justify-between cursor-pointer active:opacity-80 transition-opacity"
+          style={{ background: 'var(--app-emerald-dim)', border: '1px solid var(--app-emerald)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
+        >
+          <div className="w-9 h-9 rounded-full flex items-center justify-center self-end shrink-0"
+            style={{ border: '2px solid var(--app-emerald)' }}>
+            <Compass size={18} style={{ color: 'var(--app-emerald)' }} />
+          </div>
+          <p className="font-extrabold text-[13px]" style={{ color: 'var(--app-emerald)' }}>Qibla</p>
+        </div>
+      </div>
+
+      {/* ── Bento-Paar 3: This Week With Huzoor + Khutba/Dars (ohne Dars
+          allein ueber beide Spalten, wie zuvor bei Qibla) ── */}
       <div className="stagger-5 grid grid-cols-2 gap-3">
-        {/* This Week With Huzoor */}
         <a
           href="https://www.youtube.com/results?search_query=this+week+with+huzoor"
           target="_blank"
           rel="noopener noreferrer"
-          className="app-card p-4 flex flex-col items-start gap-3 active:opacity-60 transition-opacity"
+          className={`app-card p-4 flex flex-col items-start gap-3 active:opacity-60 transition-opacity ${!latestLesson ? 'col-span-2' : ''}`}
           style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', textDecoration: 'none' }}
         >
           <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: '#FF0000' }}>
@@ -718,21 +796,36 @@ export default function HomePage() {
           </div>
         </a>
 
-        {/* Namaz Lernen */}
-        <div
-          onClick={() => router.push('/learn')}
-          className="app-card p-4 flex flex-col items-start gap-3 cursor-pointer active:opacity-80 transition-opacity"
-          style={{ background: 'var(--app-gold-dim)', border: '1px solid var(--app-gold)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
-        >
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-            style={{ background: 'rgba(201,162,60,0.2)', border: '1px solid var(--app-gold)' }}>
-            <GraduationCap size={22} style={{ color: 'var(--app-gold)' }} />
+        {latestLesson && (
+          <div onClick={() => router.push(`/lessons/${latestLesson.id}`)}
+            className="app-card app-card-hover p-4 flex flex-col items-start gap-3 cursor-pointer"
+            style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}>
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+              style={{ background: 'var(--app-gold-dim)', border: '1px solid var(--app-gold)' }}>
+              <BookOpen size={20} style={{ color: 'var(--app-gold)' }} />
+            </div>
+            <div className="w-full">
+              <p className="text-[9px] font-bold uppercase tracking-wide" style={{ color: 'var(--app-text3)' }}>
+                {LESSON_KIND_LABEL[latestLesson.kind]} · {formatLessonDate(latestLesson.delivered_on)}
+              </p>
+              <p className="font-extrabold text-[13px] leading-snug mt-0.5 line-clamp-2" style={{ color: 'var(--app-text)' }}>
+                {latestLesson.title}
+              </p>
+              <div className="flex items-center gap-1.5 mt-2">
+                <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--app-border)' }}>
+                  <div className="h-full rounded-full transition-[width] duration-500"
+                    style={{
+                      width: `${latestLesson.cardIds.length ? Math.round(100 * lessonLearned / latestLesson.cardIds.length) : 0}%`,
+                      background: lessonLearned === latestLesson.cardIds.length && latestLesson.cardIds.length > 0 ? 'var(--app-emerald)' : 'var(--app-gold)',
+                    }} />
+                </div>
+                <span className="text-[9px] font-bold tabular-nums shrink-0" style={{ color: 'var(--app-text2)' }}>
+                  {lessonLearned}/{latestLesson.cardIds.length}
+                </span>
+              </div>
+            </div>
           </div>
-          <div>
-            <p className="font-extrabold text-[13px] leading-snug" style={{ color: 'var(--app-gold)' }}>Namaz mit Übersetzung</p>
-            <p className="text-[10px] mt-0.5" style={{ color: 'var(--app-text2)' }}>Wort für Wort lernen</p>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* ── Dynamic Quick Links ── */}

@@ -2,11 +2,14 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { useTransitionRouter } from 'next-view-transitions';
+import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/lib/supabase';
+import { WidgetSync } from '@/lib/widget-sync';
 import { Card } from "@/components/ui/card";
 import { Loader2, Check, RotateCcw, GraduationCap, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { todayBerlin } from '@/lib/date';
+import { fireConfetti } from '@/components/Confetti';
 
 // Gleiche Keys wie in src/app/learn/page.tsx - rein lokal (localStorage),
 // keine eigene DB-Tabelle dafuer.
@@ -92,7 +95,11 @@ export default function ZikrPage() {
   useEffect(() => {
     try {
       const cached = localStorage.getItem(`zikr_${todayBerlin()}`);
-      if (cached) setZikrData(JSON.parse(cached));
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        setZikrData(parsed);
+        syncZikrToWidget(parsed);
+      }
     } catch {}
 
     const load = async () => {
@@ -131,6 +138,7 @@ export default function ZikrPage() {
         } catch {}
         setZikrData(merged);
         setTodayLogId(merged.id);
+        syncZikrToWidget(merged);
         try { localStorage.setItem(`zikr_${today}`, JSON.stringify(merged)); } catch {}
       } else {
         const { data: newLog, error: insErr } = await supabase
@@ -141,6 +149,7 @@ export default function ZikrPage() {
         } else {
           setTodayLogId(newLog.id);
           setZikrData(newLog);
+          syncZikrToWidget(newLog);
         }
       }
 
@@ -156,7 +165,10 @@ export default function ZikrPage() {
   }, []);
 
   const zikrDateKey = `zikr_${todayBerlin()}`;
-  const saveLocal = (data: any) => { try { localStorage.setItem(zikrDateKey, JSON.stringify(data)); } catch {} };
+  const saveLocal = (data: any) => {
+    try { localStorage.setItem(zikrDateKey, JSON.stringify(data)); } catch {}
+    syncZikrToWidget(data);
+  };
 
   const onlyCounters = (data: any): Record<string, number> => {
     const out: Record<string, number> = {};
@@ -172,6 +184,19 @@ export default function ZikrPage() {
   const logIdRef = useRef<string | null>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   useEffect(() => { logIdRef.current = todayLogId; }, [todayLogId]);
+
+  // Spiegelt die Zaehlstaende fuers Lock-Screen-/Home-Screen-Widget (iOS) -
+  // unabhaengig vom DB-Speichern selbst, der lokale Stand ist ohnehin schon
+  // sicher richtig und das Widget braucht keine Wartezeit dafuer.
+  const syncZikrToWidget = (data: Record<string, number>) => {
+    if (Capacitor.getPlatform() !== 'ios') return;
+    WidgetSync.setZikrCounts({
+      zikr1: data.zikr1_count ?? 0,
+      zikr2: data.zikr2_count ?? 0,
+      zikr3: data.zikr3_count ?? 0,
+      dateKey: todayBerlin(),
+    }).catch(() => {});
+  };
 
   const flushToDb = async () => {
     const payload = pendingRef.current;
@@ -219,6 +244,8 @@ export default function ZikrPage() {
     setZikrData(newData);
     saveLocal(newData);
     saveToDb(newData);
+    // Genau der Klick, der den Zaehler vollmacht - nicht bei jedem weiteren.
+    if (v + 1 === target) fireConfetti('--app-rose');
   };
 
   const handleReset = (e: React.MouseEvent, key: string) => {
@@ -240,7 +267,7 @@ export default function ZikrPage() {
   const learnPercent = Math.min((learnStats.learned / learnStats.total) * 100, 100);
 
   return (
-    <main className="min-h-screen flex flex-col items-center p-4 pb-nav-safe" style={{ background: 'var(--app-bg)' }}>
+    <main className="min-h-screen flex flex-col items-center p-4 pt-safe pb-nav-safe" style={{ background: 'var(--app-bg)' }}>
       <div className="w-full max-w-md mb-6">
         <h1 className="text-xl font-bold" style={{ color: 'var(--app-text)' }}>Zikr</h1>
       </div>
@@ -278,7 +305,7 @@ export default function ZikrPage() {
                 <Card
                   key={item.key}
                   onClick={() => !isDone && handleZikrClick(item.key, item.target)}
-                  className="relative overflow-hidden transition-opacity duration-150 shadow-md active:opacity-60"
+                  className={`relative overflow-hidden transition-opacity duration-150 shadow-md active:opacity-60 ${!isDone ? 'cursor-pointer' : ''}`}
                   style={{
                     background: isDone ? 'var(--app-emerald)' : item.theme.cardBg,
                     border: `1px solid ${isDone ? 'var(--app-emerald)' : item.theme.cardBorder}`,
@@ -287,17 +314,37 @@ export default function ZikrPage() {
                 >
                   {isDone && <div className="absolute right-[-20px] bottom-[-20px] transform rotate-12" style={{ color: 'rgba(255,255,255,0.2)' }}><Check size={120} /></div>}
                   {!isDone && <div className="absolute bottom-0 left-0 h-1.5 transition-[width] duration-300" style={{ width: `${progress}%`, background: item.theme.accent }} />}
-                  {count > 0 && !isDone && (
-                    <div className="absolute top-3 left-3 z-10">
-                      <button onClick={(e) => handleReset(e, item.key)} className="p-1.5 rounded-full transition shadow-sm" style={{ background: 'var(--app-surface2)', color: 'var(--app-text3)' }}>
-                        <RotateCcw size={14} />
-                      </button>
-                    </div>
-                  )}
                   <div className="p-5 flex items-start justify-between gap-4">
-                    <div className="shrink-0 flex flex-col items-center justify-center min-w-[3.5rem] pt-2">
-                      <span className="text-3xl font-black" style={{ color: isDone ? '#fff' : item.theme.accent }}>{count}</span>
-                      <span className="text-[9px] font-bold uppercase" style={{ color: isDone ? 'rgba(255,255,255,0.7)' : 'var(--app-text3)' }}>{isDone ? 'FERTIG' : `von ${item.target}`}</span>
+                    {/* Reset-Knopf jetzt im normalen Fluss OBERHALB des
+                        Zaehlers statt absolut ueber der Karte platziert -
+                        er schob sich dabei bei dreistelligen Zahlen (z.B.
+                        175) sichtbar ueber die erste Ziffer. Im normalen
+                        Fluss kann er den Zaehler nur verdraengen, nie
+                        ueberlappen. */}
+                    <div className="shrink-0 min-w-[3.5rem] flex flex-col items-center gap-1 pt-1">
+                      {count > 0 && !isDone && (
+                        <button onClick={(e) => handleReset(e, item.key)} className="p-1 rounded-full transition shadow-sm" style={{ background: 'var(--app-surface2)', color: 'var(--app-text3)' }}>
+                          <RotateCcw size={11} />
+                        </button>
+                      )}
+                      {/* Icon-Swap mit Weichzeichner statt hartem Schnitt, sobald
+                          der Zaehler voll ist - gleiches Muster wie auf /learn. */}
+                      <div className="relative w-full" style={{ height: '2.75rem' }}>
+                        <div
+                          className="absolute inset-0 flex flex-col items-center justify-center transition-all duration-300"
+                          style={{ opacity: isDone ? 0 : 1, filter: isDone ? 'blur(5px)' : 'none', transform: isDone ? 'scale(0.6)' : 'scale(1)' }}
+                        >
+                          <span className="text-3xl font-black" style={{ color: item.theme.accent }}>{count}</span>
+                          <span className="text-[9px] font-bold uppercase" style={{ color: 'var(--app-text3)' }}>{`von ${item.target}`}</span>
+                        </div>
+                        <div
+                          className="absolute inset-0 flex flex-col items-center justify-center transition-all duration-300"
+                          style={{ opacity: isDone ? 1 : 0, filter: isDone ? 'none' : 'blur(5px)', transform: isDone ? 'scale(1)' : 'scale(0.6)' }}
+                        >
+                          <Check size={28} style={{ color: '#fff' }} />
+                          <span className="text-[9px] font-bold uppercase" style={{ color: 'rgba(255,255,255,0.7)' }}>FERTIG</span>
+                        </div>
+                      </div>
                     </div>
                     <div className="flex-1 flex flex-col items-end text-right">
                       <p className="text-sm font-bold mb-2" style={{ color: isDone ? 'rgba(255,255,255,0.7)' : 'var(--app-text3)' }}>{item.title}</p>
@@ -315,7 +362,7 @@ export default function ZikrPage() {
           {/* NAMAZ MIT UEBERSETZUNG - Lernfortschritt */}
           <div
             onClick={() => router.push('/learn')}
-            className="rounded-2xl p-4 flex items-center gap-4 cursor-pointer active:scale-[0.98] transition-transform"
+            className="rounded-2xl p-4 flex items-center gap-4 cursor-pointer active:scale-[0.97] transition-transform"
             style={{ background: 'var(--app-blue-dim)', border: '1px solid var(--app-blue)' }}
           >
             <ProgressRing percent={learnPercent} />

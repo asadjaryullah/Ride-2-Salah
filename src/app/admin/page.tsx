@@ -1220,7 +1220,7 @@ export default function AdminPage() {
                 </Button>
               </div>
               {cronLogs.length > 0 && (
-                <div className="rounded-xl p-3 space-y-0.5 max-h-48 overflow-y-auto" style={{ background: 'var(--app-bg)', border: '1px solid var(--app-border)' }}>
+                <div className="rounded-xl p-3 space-y-0.5 max-h-48 overflow-y-auto overscroll-contain" style={{ background: 'var(--app-bg)', border: '1px solid var(--app-border)' }}>
                   {cronLogs.map((log, i) => (
                     <p key={i} className={`text-[11px] font-mono leading-relaxed
                       ${log.startsWith('✅') ? 'text-green-400' :
@@ -1261,7 +1261,7 @@ export default function AdminPage() {
           onClick={() => setEditingProfile(null)}
         >
           <div
-            className="w-full rounded-t-3xl animate-in slide-in-from-bottom-4 duration-300 max-h-[90vh] overflow-y-auto"
+            className="w-full rounded-t-3xl animate-in slide-in-from-bottom-4 duration-300 max-h-[90dvh] overflow-y-auto overscroll-contain"
             style={{ background: 'var(--app-surface2)', border: '1px solid var(--app-border)', paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
             onClick={e => e.stopPropagation()}
           >
@@ -1406,7 +1406,7 @@ export default function AdminPage() {
           onClick={() => setEditingEvent(null)}
         >
           <div
-            className="w-full rounded-t-3xl animate-in slide-in-from-bottom-4 duration-300 max-h-[90vh] overflow-y-auto"
+            className="w-full rounded-t-3xl animate-in slide-in-from-bottom-4 duration-300 max-h-[90dvh] overflow-y-auto overscroll-contain"
             style={{ background: 'var(--app-surface2)', border: '1px solid var(--app-border)', paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
             onClick={e => e.stopPropagation()}
           >

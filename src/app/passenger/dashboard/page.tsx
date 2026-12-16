@@ -10,9 +10,29 @@ import { CheckCircle2, Phone, XCircle, Loader2, MessageCircle, ArrowLeft } from 
 import { toast } from "sonner";
 import { openWhatsAppChat } from '@/lib/share';
 import { watchPosition, clearWatch } from '@/lib/geolocation';
+import { RideLiveActivity } from '@/lib/ride-live-activity';
+import PullToRefresh from '@/components/PullToRefresh';
 
 const MAP_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
 const MOSQUE_LOCATION = { lat: 49.685590, lng: 8.593480 };
+
+function getDistanceInMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 6371e3;
+  const φ1 = lat1 * Math.PI/180;
+  const φ2 = lat2 * Math.PI/180;
+  const Δφ = (lat2-lat1) * Math.PI/180;
+  const Δλ = (lon2-lon1) * Math.PI/180;
+  const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+            Math.cos(φ1) * Math.cos(φ2) *
+            Math.sin(Δλ/2) * Math.sin(Δλ/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
+
+// Gleiche grobe Schaetzung wie driver/dashboard/page.tsx (500m/Minute, ~30 km/h).
+function estimateEtaMinutes(distanceMeters: number) {
+  return Math.max(0, Math.round(distanceMeters / 500));
+}
 
 function Directions({ startPoint }: { startPoint: {lat: number, lng: number} | null }) {
   const map = useMap();
@@ -51,6 +71,7 @@ function PassengerDashboardContent() {
   const [loading, setLoading] = useState(true);
   const [myPos, setMyPos] = useState<{lat: number, lng: number} | null>(null);
   const gpsErrorShownRef = useRef(false);
+  const liveActivityStartedRef = useRef(false);
 
   useEffect(() => {
     if (!rideId) return;
@@ -62,7 +83,59 @@ function PassengerDashboardContent() {
         .eq('id', rideId)
         .single();
 
-      if (data) setRide(data);
+      if (data) {
+        setRide(data);
+
+        // Dynamic Island / Sperrbildschirm - nur solange die Fahrt wirklich
+        // laeuft (gleiche Bedingung wie die Live-Karte weiter unten).
+        if (data.status === 'active') {
+          const carPos = {
+            lat: data.current_lat ?? data.start_lat,
+            lng: data.current_lon ?? data.start_lon,
+          };
+          const distance = getDistanceInMeters(carPos.lat, carPos.lng, MOSQUE_LOCATION.lat, MOSQUE_LOCATION.lng);
+          const etaMinutes = estimateEtaMinutes(distance);
+          const prayerName = data.prayer_id
+            ? data.prayer_id.charAt(0).toUpperCase() + data.prayer_id.slice(1)
+            : 'Gebet';
+
+          if (!liveActivityStartedRef.current) {
+            liveActivityStartedRef.current = true;
+            RideLiveActivity.start({
+              role: 'passenger',
+              prayerName,
+              rideId: rideId || '',
+              statusText: 'Fahrt gestartet',
+              etaMinutes,
+              stage: 0,
+            }).then((result) => {
+              if (!result?.started) {
+                console.error('Live Activity nicht gestartet:', result?.reason);
+                toast.error('Live Activity nicht gestartet: ' + (result?.reason || 'unbekannt'));
+              }
+            }).catch((err) => {
+              console.error('Live Activity start() fehlgeschlagen:', err);
+            });
+          } else {
+            RideLiveActivity.update({
+              statusText: 'Fahrer ist unterwegs',
+              etaMinutes,
+              stage: 1,
+            }).catch(() => {});
+          }
+        } else if (liveActivityStartedRef.current) {
+          liveActivityStartedRef.current = false;
+          RideLiveActivity.end(
+            data.status === 'completed'
+              ? { statusText: 'Angekommen', etaMinutes: 0, stage: 2 }
+              : undefined
+          ).catch(() => {});
+        }
+      } else if (liveActivityStartedRef.current) {
+        // Fahrt wurde geloescht/storniert, waehrend wir sie verfolgt haben.
+        liveActivityStartedRef.current = false;
+        RideLiveActivity.end().catch(() => {});
+      }
       setLoading(false);
     };
 
@@ -168,8 +241,9 @@ function PassengerDashboardContent() {
   return (
     <div className="min-h-screen flex flex-col relative" style={{ background: 'var(--app-bg)' }}>
 
-      {/* Zurück-Button */}
-      <div className="absolute top-4 left-4 z-50">
+      {/* Zurück-Button - top per env(safe-area-inset-top) statt fix, siehe
+          driver/dashboard/page.tsx fuer die Begruendung. */}
+      <div className="absolute left-4 z-50" style={{ top: 'calc(1rem + env(safe-area-inset-top))' }}>
         <Button
           size="icon"
           className="rounded-full shadow-md h-10 w-10"
@@ -207,6 +281,10 @@ function PassengerDashboardContent() {
       <div className="flex-1 p-6 -mt-6 rounded-t-3xl z-10 shadow-up" style={{ background: 'var(--app-surface2)' }}>
         <div className="w-12 h-1 rounded-full mx-auto mb-6" style={{ background: 'var(--app-border)' }}></div>
 
+        {/* Diese Seite scrollt als Ganzes (kein eigener overflow-y-auto wie
+            bei driver/dashboard) - der Standard-window.scrollY-Check von
+            PullToRefresh passt hier direkt, kein scrollRef noetig. */}
+        <PullToRefresh onRefresh={() => window.location.reload()} contentClassName="">
         <div className="flex items-center gap-3 mb-6 p-4 rounded-xl" style={{ background: 'var(--app-emerald-dim)', border: '1px solid var(--app-emerald)' }}>
           <CheckCircle2 className="h-8 w-8 shrink-0" style={{ color: 'var(--app-emerald)' }} />
           <div className="flex-1">
@@ -261,6 +339,7 @@ function PassengerDashboardContent() {
             <XCircle className="mr-2 h-4 w-4" /> Fahrt stornieren
           </Button>
         </div>
+        </PullToRefresh>
       </div>
 
       {/* CONFIRM DIALOG */}

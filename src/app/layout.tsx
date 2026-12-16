@@ -64,6 +64,12 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  // Ohne das rechnet iOS die Safe-Area (Dynamic Island/Notch, Home-
+  // Indicator) komplett ausserhalb des WebView-Inhalts - body's
+  // background-color deckt dann nur den Bereich darunter ab, und oben
+  // scheint der native (weisse) Standard-Hintergrund durch statt der
+  // App-Hintergrundfarbe.
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: dark)",  color: "#07070e" },
     { media: "(prefers-color-scheme: light)", color: "#f5f0e8" },
@@ -109,14 +115,29 @@ export default function RootLayout({
           {/* Main */}
           <div className="flex-1 relative z-10">{children}</div>
 
-          {/* Toasts – offset above the bottom nav */}
-          <Toaster richColors position="bottom-center" offset={80} />
+          {/* Toasts – offset above the bottom nav. Gleicher Wert wie
+              .pb-nav-safe (globals.css), damit Toasts exakt so weit ueber
+              der Bottom-Bar sitzen wie der Seiteninhalt selbst - der
+              vorherige feste Wert (80px) reichte auf Geraeten mit groesserem
+              Home-Indicator-Sicherheitsabstand nicht aus, Toasts verschwanden
+              teilweise hinter der schwebenden Bar. */}
+          <Toaster richColors position="bottom-center" offset="calc(88px + env(safe-area-inset-bottom))" />
 
           {/* Bottom Navigation */}
           <BottomNav />
 
-          {/* Footer – sits in document flow above the fixed bottom nav */}
-          <footer className="relative z-10 py-6 text-center text-xs pb-28" style={{ color: 'var(--app-text3)', borderTop: '1px solid var(--app-border)' }}>
+          {/* Footer – sits in document flow above the fixed bottom nav.
+              z-[1] bewusst NIEDRIGER als der Haupt-Content-Wrapper oben
+              (z-10): der war vorher ebenfalls z-10, gleichstehend mit dem
+              Footer - weil der Footer SPAETER im DOM steht, gewann er bei
+              Gleichstand den Stapel ueber den GESAMTEN Content-Wrapper samt
+              allem darin (z.B. einen fixierten Knopf auf /select-prayer),
+              unabhaengig davon, wie hoch dessen EIGENER z-index gesetzt
+              wurde - ein Nachfahre kann den Stacking-Context seines
+              Vorfahren nie nach aussen hin ueberbieten. z-[1] reicht aus,
+              um ueber dem z:0-Deko-Hintergrund (.geo-pattern::before) zu
+              liegen, ohne mit dem Content-Wrapper zu konkurrieren. */}
+          <footer className="relative z-[1] py-6 text-center text-xs pb-28" style={{ color: 'var(--app-text3)', borderTop: '1px solid var(--app-border)' }}>
             <p className="mb-2 font-semibold" style={{ color: 'var(--app-text2)' }}>
               © {new Date().getFullYear()} Ride 2 Salah
             </p>

@@ -1,11 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTransitionRouter } from 'next-view-transitions';
 import { Home, Car, CalendarDays, UserRound, BookOpen } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { todayBerlin } from '@/lib/date';
 import { Capacitor } from '@capacitor/core';
 import { NativeBottomBar } from '@/lib/native-bottom-bar';
 
@@ -32,6 +31,15 @@ const RIGHT_TABS = [
   { id: 'profil', label: 'Profil', icon: UserRound, href: '/profile' },
 ];
 const ALL_TABS = [...LEFT_TABS, ...RIGHT_TABS];
+// Fuers zusammengeklappte Menue (siehe unten) - gleiche Reihenfolge wie die
+// ausgeklappte Leiste, nur mit "Start" als eigenem Eintrag dazwischen.
+const MENU_TABS = [
+  LEFT_TABS[0],
+  LEFT_TABS[1],
+  { id: 'home', label: 'Start', icon: Home, href: '/' },
+  RIGHT_TABS[0],
+  RIGHT_TABS[1],
+];
 
 // Gleiches Muster wie StatusBarManager.tsx - Theme folgt entweder dem
 // manuell gesetzten data-theme-Attribut oder der Systemeinstellung.
@@ -51,36 +59,55 @@ export default function BottomNav() {
   // Android faellt bis zum ersten Android-Build auf die HTML-Bar zurueck.
   const isNative = Capacitor.getPlatform() === 'ios';
 
-  /* Aktive Fahrt heute (als Fahrer oder Mitfahrer) - damit der "Fahrt"-Knopf
-     unten direkt zur eigenen Uebersicht springt, statt immer wieder die
-     eigene /fahrt-Seite zu zeigen, wenn fuer heute schon eine Rolle feststeht.
-     Gleiche Abfrage wie auf der Startseite (page.tsx), hier nochmal, weil
-     BottomNav im Layout global sitzt und keinen Zugriff auf deren Zustand hat. */
-  const [activeRideRoute, setActiveRideRoute] = useState<string | null>(null);
+  /* Testballon auf Nutzerwunsch: Leiste klappt beim Runterscrollen zu einem
+     einzelnen Icon zusammen, antippen morpht ein Menue auf. Auf Web/Android
+     uebernimmt diese Komponente das selbst (collapsed/menuOpen unten); auf
+     iOS rendert sie kein eigenes HTML (die native Bar uebernimmt), daher
+     nur die Schwelle an NativeBottomBarPlugin.setCollapsed() weiterreichen -
+     Animation/Menue-Morph passieren dort nativ in Swift. Geht wieder raus,
+     falls es sich nicht gut anfuehlt. */
+  const [collapsed, setCollapsed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const lastCollapsedRef = useRef(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const next = window.scrollY > 40;
+      if (next !== lastCollapsedRef.current) {
+        lastCollapsedRef.current = next;
+        if (isNative) {
+          NativeBottomBar.setCollapsed({ collapsed: next }).catch(() => {});
+        } else {
+          setCollapsed(next);
+          if (!next) setMenuOpen(false);
+        }
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [isNative]);
+
+  // Beim Seitenwechsel wieder aufklappen statt zusammengeklappt "mitzureisen" -
+  // jede Seite startet oben, die Leiste soll das auch tun.
+  useEffect(() => {
+    lastCollapsedRef.current = false;
+    setCollapsed(false);
+    setMenuOpen(false);
+    if (isNative) {
+      NativeBottomBar.setCollapsed({ collapsed: false }).catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setIsLoggedIn(!!session?.user);
-      if (session?.user) loadActiveRide(session.user.id);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
       setIsLoggedIn(!!session?.user);
-      if (session?.user) loadActiveRide(session.user.id);
-      else setActiveRideRoute(null);
     });
     return () => subscription.unsubscribe();
   }, []);
-
-  const loadActiveRide = async (userId: string) => {
-    const today = todayBerlin();
-    const [{ data: driverRide }, { data: booking }] = await Promise.all([
-      supabase.from('rides').select('id').eq('driver_id', userId).eq('status', 'active').eq('ride_date', today).limit(1).maybeSingle(),
-      supabase.from('bookings').select('ride_id, rides!inner(status, ride_date)').eq('passenger_id', userId).eq('status', 'accepted').eq('rides.status', 'active').eq('rides.ride_date', today).limit(1).maybeSingle(),
-    ]);
-    if (driverRide) setActiveRideRoute('/driver/dashboard');
-    else if (booking) setActiveRideRoute(`/passenger/dashboard?rideId=${booking.ride_id}`);
-    else setActiveRideRoute(null);
-  };
 
   useEffect(() => {
     if (pathname === '/') {
@@ -101,24 +128,14 @@ export default function BottomNav() {
     } else {
       setActiveTab('');
     }
-
-    // Zurueck auf der Startseite ist der natuerliche Punkt, an dem eine
-    // gerade abgeschlossene/abgebrochene Fahrt nicht mehr "aktiv" sein
-    // sollte - hier erneut pruefen, statt nur bei An-/Abmeldung.
-    if (pathname === '/') {
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        if (session?.user) loadActiveRide(session.user.id);
-      });
-    }
   }, [pathname]);
 
   const handleTabPress = (id: string, href: string | null) => {
-    if (id === 'fahrt' && activeRideRoute) {
-      // Fuer heute schon eine Rolle gewaehlt? Dann direkt zur eigenen
-      // Uebersicht, statt nochmal die /fahrt-Seite zu zeigen, die fuer
-      // heute bereits beantwortet ist.
-      router.push(activeRideRoute);
-    } else if (href) {
+    // "Fahrt" fuehrt immer zur /fahrt-Uebersicht - eine heute schon aktive
+    // Fahrt erscheint dort als eigene Kachel (siehe fahrt/page.tsx), statt
+    // den Tab direkt ins volle Dashboard springen zu lassen.
+    if (href) {
+      setMenuOpen(false);
       setActiveTab(id);
       router.push(href);
     }
@@ -162,7 +179,7 @@ export default function BottomNav() {
     });
     return () => { sub.then((handle) => handle.remove()); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isNative, activeRideRoute]);
+  }, [isNative]);
 
   if (!isLoggedIn) return null;
   if (HIDDEN_PATHS.some(p => pathname.startsWith(p))) return null;
@@ -174,7 +191,7 @@ export default function BottomNav() {
       <button
         key={tab.id}
         onClick={() => handleTabPress(tab.id, tab.href)}
-        className="flex-1 flex flex-col items-center justify-center gap-1.5 py-3 active:scale-[0.92] transition-transform duration-100"
+        className="flex-1 flex flex-col items-center justify-center gap-1.5 py-3 active:scale-[0.97] transition-transform duration-100"
         style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
         aria-label={tab.label}
       >
@@ -208,7 +225,7 @@ export default function BottomNav() {
       {/* Auf iOS uebernimmt NativeBottomBarView.swift die eigentliche Bar
           (siehe die Sync-Effekte oben) - diese Komponente synchronisiert dort
           nur noch Zustand, rendert aber kein eigenes HTML. */}
-      {!isNative && (
+      {!isNative && !collapsed && (
       <nav
         className="fixed bottom-0 left-0 right-0 z-50 flex items-stretch select-none"
         style={{
@@ -228,7 +245,7 @@ export default function BottomNav() {
           <button
             onClick={() => router.push('/')}
             aria-label="Start"
-            className="flex items-center justify-center active:scale-[0.90] transition-transform duration-100"
+            className="flex items-center justify-center active:scale-[0.97] transition-transform duration-100"
             style={{
               touchAction: 'manipulation',
               WebkitTapHighlightColor: 'transparent',
@@ -260,6 +277,65 @@ export default function BottomNav() {
         {/* Right tabs */}
         {RIGHT_TABS.map(renderTab)}
       </nav>
+      )}
+
+      {/* ── Eingeklappt: schwebendes Icon statt der vollen Leiste, antippen
+          morpht ein Menue auf ── */}
+      {!isNative && collapsed && (
+      <div
+        className="fixed bottom-0 right-0 z-50 select-none"
+        style={{ paddingBottom: 'calc(14px + env(safe-area-inset-bottom))', paddingRight: 16 }}
+      >
+        {menuOpen && (
+          <div
+            className="absolute bottom-[60px] right-0 rounded-2xl p-1.5 animate-in fade-in zoom-in duration-150"
+            style={{
+              transformOrigin: 'bottom right',
+              minWidth: 168,
+              background: 'var(--app-surface1)',
+              border: '1px solid var(--app-border)',
+              boxShadow: '0 14px 34px rgba(0,0,0,0.22)',
+            }}
+          >
+            {MENU_TABS.map((tab) => {
+              const active = activeTab === tab.id;
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => handleTabPress(tab.id, tab.href)}
+                  className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 active:opacity-60 transition-opacity"
+                  style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
+                >
+                  <Icon size={18} strokeWidth={active ? 2.4 : 1.8} style={{ color: active ? 'var(--app-gold)' : 'var(--app-text3)' }} />
+                  <span className="text-[13px] font-bold" style={{ color: active ? 'var(--app-gold)' : 'var(--app-text)' }}>
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <button
+          onClick={() => setMenuOpen(v => !v)}
+          aria-label="Menü"
+          className="flex items-center justify-center active:scale-[0.97] transition-transform duration-100"
+          style={{
+            touchAction: 'manipulation',
+            WebkitTapHighlightColor: 'transparent',
+            width: 52,
+            height: 52,
+            borderRadius: '50%',
+            background: 'color-mix(in srgb, var(--app-surface1) 94%, transparent)',
+            border: '1px solid var(--app-border)',
+            backdropFilter: 'blur(20px)',
+            WebkitBackdropFilter: 'blur(20px)',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.14)',
+          }}
+        >
+          <Home size={20} strokeWidth={2.2} style={{ color: 'var(--app-gold)' }} />
+        </button>
+      </div>
       )}
     </>
   );

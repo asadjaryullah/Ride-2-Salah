@@ -55,7 +55,7 @@ export default function LessonsPage() {
       <div className="w-full px-4 py-3 flex items-center gap-3 sticky top-0 z-10"
         style={{ background: 'var(--app-surface1)', borderBottom: '1px solid var(--app-border)' }}>
         <button onClick={() => router.push('/')} aria-label="Zurück"
-          className="h-9 w-9 flex items-center justify-center rounded-xl active:scale-[0.95] transition"
+          className="h-9 w-9 flex items-center justify-center rounded-xl active:scale-[0.97] transition"
           style={{ background: 'var(--app-surface2)', border: '1px solid var(--app-border)', color: 'var(--app-text2)' }}>
           <ArrowLeft size={18} />
         </button>
@@ -89,7 +89,7 @@ export default function LessonsPage() {
             <button
               key={r.id}
               onClick={() => router.push(`/lessons/${r.id}`)}
-              className={`w-full text-left app-card p-4 flex gap-3 items-start active:scale-[0.98] transition stagger-${Math.min(i + 1, 6)}`}
+              className={`w-full text-left app-card p-4 flex gap-3 items-start active:scale-[0.97] transition stagger-${Math.min(i + 1, 6)}`}
               style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
             >
               <div className="h-10 w-10 rounded-xl flex items-center justify-center shrink-0"

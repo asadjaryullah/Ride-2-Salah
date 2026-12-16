@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Tailwinds min-h-screen/h-screen nutzen 100vh - auf iOS schliesst das die
+   Safari-/App-Chrome (Adressleiste etc.) IMMER mit ein, egal ob sie gerade
+   ein- oder ausgeblendet ist, wodurch der untere Seitenrand regelmaessig
+   hinter ihr verschwindet. dvh (dynamic viewport height) passt sich
+   stattdessen dem tatsaechlich sichtbaren Bereich an. Als Override nach
+   den Tailwind-Direktiven statt die Klasse an 20+ Stellen auszutauschen. */
+.min-h-screen { min-height: 100dvh; }
+.h-screen { height: 100dvh; }
+
 /* Ersatz fuer pb-20 auf Seiten mit sichtbarer BottomNav: pb-20 (80px) war
    knapp zu wenig fuer die Nav selbst (~72px Inhalt) PLUS das zusaetzliche
    Sicherheitspolster am unteren Rand (env(safe-area-inset-bottom), auf
@@ -9,6 +18,21 @@
    sich dadurch nicht mehr antippen, weil die Nav ihn ueberdeckte. */
 .pb-nav-safe {
   padding-bottom: calc(88px + env(safe-area-inset-bottom));
+}
+
+/* Zusaetzliches Sicherheitspolster oben, seit viewport-fit=cover (siehe
+   layout.tsx) den WebView-Inhalt bis unter die Dynamic Island/Notch
+   ausdehnt - ohne das wuerde der Seiten-Header dort halb verdeckt
+   liegen, wo vorher (ohne cover) noch ein simples p-4/p-5 genuegte. */
+.pt-safe {
+  padding-top: calc(1rem + env(safe-area-inset-top));
+}
+
+/* Fuer wischbare Karten-Karussells (z.B. Statistik: Ziel-Ringe <-> Kalender)
+   - Scrollbar soll unsichtbar bleiben, Swipe-Geste aber ganz normal nativ
+   funktionieren (kein JS-Touch-Handling noetig). */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Eine Kurve fuer alle Ein-/Ausblendungen statt des schwachen CSS-Standard-
@@ -32,7 +56,10 @@
   --app-surface1:    #ede8df;
   --app-surface2:    #ffffff;
   --app-card:        #f8f4ee;
-  --app-border:      #ddd5c5;
+  /* Alpha statt Volltonfarbe: dieselbe Kante funktioniert so automatisch
+     ueber JEDER Kachel-Untermalung (gold-dim, emerald-dim, ...) statt nur
+     ueber dem neutralen Hintergrund zu passen, auf dem sie entworfen wurde. */
+  --app-border:      color-mix(in srgb, var(--app-text) 12%, transparent);
   --app-gold:        #a07820;
   --app-gold-dim:    rgba(160,120,32,0.10);
   --app-gold-glow:   rgba(160,120,32,0.20);
@@ -42,6 +69,7 @@
   --app-emerald:     #0a5c3e;
   --app-emerald-dim: rgba(10,92,62,0.10);
   --app-rose:        #c0396e;
+  --app-rose-dim:    rgba(192,57,110,0.10);
   --app-blue:        #3a5fd9;
   --app-blue-dim:    rgba(58,95,217,0.10);
   --app-text:        #1a1408;
@@ -82,13 +110,14 @@
     --app-surface1:    #0f0f1a;
     --app-surface2:    #161624;
     --app-card:        #1c1c2e;
-    --app-border:      #2a2a42;
+    --app-border:      color-mix(in srgb, var(--app-text) 14%, transparent);
     --app-gold:        #C9A23C;
     --app-gold-dim:    rgba(201,162,60,0.15);
     --app-gold-glow:   rgba(201,162,60,0.30);
     --app-emerald:     #3BA376;
     --app-emerald-dim: rgba(59,163,118,0.14);
     --app-rose:        #F06292;
+    --app-rose-dim:    rgba(240,98,146,0.16);
     --app-blue:        #5B7FFF;
     --app-blue-dim:    rgba(91,127,255,0.12);
     --app-text:        #EEEEFA;
@@ -127,13 +156,14 @@
   --app-surface1:    #0f0f1a;
   --app-surface2:    #161624;
   --app-card:        #1c1c2e;
-  --app-border:      #2a2a42;
+  --app-border:      color-mix(in srgb, var(--app-text) 14%, transparent);
   --app-gold:        #C9A23C;
   --app-gold-dim:    rgba(201,162,60,0.15);
   --app-gold-glow:   rgba(201,162,60,0.30);
   --app-emerald:     #3BA376;
   --app-emerald-dim: rgba(59,163,118,0.14);
   --app-rose:        #F06292;
+  --app-rose-dim:    rgba(240,98,146,0.16);
   --app-blue:        #5B7FFF;
   --app-blue-dim:    rgba(91,127,255,0.12);
   --app-text:        #EEEEFA;
@@ -166,12 +196,28 @@
 ═══════════════════════════════════════════ */
 @layer base {
   * { @apply border-border; box-sizing: border-box; }
+  /* html braucht die Hintergrundfarbe zusaetzlich zu body: beim elastischen
+     Ueberscrollen am oberen Rand (iOS-Bounce) zeigt WKWebView kurz die
+     Flaeche HINTER body, also die von html - ohne diese Zeile war das
+     Standard-Weiss, sichtbar genau unter Dynamic Island/Notch. */
+  html {
+    background-color: var(--app-bg);
+    /* Unterbindet das elastische Ueberziehen ueber Seitenanfang/-ende
+       hinaus direkt an der Quelle (Browser-Ebene), statt nur die Flaeche
+       dahinter richtig einzufaerben - verhindert so von vornherein, dass
+       man "zu weit" nach oben oder unten ziehen kann. Ergaenzt
+       webView.scrollView.bounces = false auf der nativen Seite
+       (MainViewController.swift), das nur die aeusserste UIScrollView
+       betrifft. */
+    overscroll-behavior-y: none;
+  }
   body {
     font-family: var(--font-jakarta, 'Plus Jakarta Sans'), sans-serif;
     background-color: var(--app-bg);
     color: var(--app-text);
     transition: background-color 0.4s ease, color 0.3s ease;
-    min-height: 100vh;
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
   }
 }
 
@@ -217,10 +263,6 @@
   0%   { background-position: -200% center; }
   100% { background-position:  200% center; }
 }
-@keyframes pulse-ring {
-  0%   { transform: scale(1);   opacity: 0.7; }
-  100% { transform: scale(1.7); opacity: 0; }
-}
 @keyframes slide-up {
   from { opacity: 0; transform: translateY(20px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -236,6 +278,20 @@
 @keyframes spin {
   from { transform: rotate(0deg); }
   to   { transform: rotate(360deg); }
+}
+@keyframes pulse-ring {
+  0%   { transform: scale(1);   opacity: 0.7; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+/* Ladescreen-Intro (bei jedem App-Start, siehe page.tsx): Gruss, Name,
+   Logo und Moschee-Name blenden nacheinander EIN und bleiben danach alle
+   zusammen stehen - kein Ersetzen/Wegblenden des vorigen Elements, das
+   wirkte wie ein abrupter Szenenwechsel statt einer einzigen, fliessenden
+   Geste. */
+@keyframes splash-step {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 /* Druckreaktion fuer ganze Bereiche. Ein Knopf ohne sichtbare Reaktion auf den
@@ -254,6 +310,11 @@
 .animate-shimmer     { animation: shimmer 2.4s linear infinite; background-size: 200% auto; }
 .animate-pulse-ring  { animation: pulse-ring 1.4s cubic-bezier(0.4,0,0.6,1) infinite; }
 .animate-glow-pulse  { animation: glow-pulse 2.5s ease-in-out infinite; }
+
+.splash-step-0 { animation: splash-step 0.6s var(--ease-out) both 0s; }
+.splash-step-1 { animation: splash-step 0.6s var(--ease-out) both 0.5s; }
+.splash-step-2 { animation: splash-step 0.6s var(--ease-out) both 1.0s; }
+.splash-step-3 { animation: splash-step 0.6s var(--ease-out) both 1.5s; }
 
 .stagger-1 { animation: slide-up 0.28s var(--ease-out) both 0s; }
 .stagger-2 { animation: slide-up 0.28s var(--ease-out) both 0.04s; }
@@ -381,6 +442,24 @@
   100% { box-shadow: 0 0 0 0 var(--app-gold-glow); }
 }
 
+/* Sonner-Toasts (Toaster in layout.tsx) mit derselben Ease-Kurve wie der
+   Rest der App statt dem Bibliotheks-Standard - rein die Zeitfunktion, ohne
+   Sonners eigene Transform-/Opacity-Logik zu ueberschreiben, damit das
+   Ein-/Ausblenden nicht kaputtgehen kann, nur geschmeidiger wirkt. */
+[data-sonner-toast] {
+  transition-timing-function: var(--ease-out) !important;
+}
+
+/* Konfetti-Partikel (Confetti.tsx) - erst hoch und zur Seite ("Pop"),
+   dann unter Schwerkraft wieder runter und ausblenden. tx/rise/fall/rot
+   kommen pro Partikel als CSS-Variable aus JS, da Keyframes selbst keine
+   Zufallswerte/Trigonometrie koennen. */
+@keyframes confetti-fall {
+  0%   { transform: translate(-50%, -50%) translate(0, 0) rotate(0deg); opacity: 1; }
+  35%  { transform: translate(-50%, -50%) translate(var(--tx), var(--rise)) rotate(calc(var(--rot) * 0.4)); opacity: 1; }
+  100% { transform: translate(-50%, -50%) translate(var(--tx), var(--fall)) rotate(var(--rot)); opacity: 0; }
+}
+
 .animate-shake             { animation: shake 0.35s ease-out; }
 .animate-pop               { animation: pop 0.28s cubic-bezier(0.23, 1, 0.32, 1); }
 .animate-count-in          { animation: count-fade-in 0.18s ease-out; }
@@ -390,9 +469,74 @@
 .animate-sawab-text        { animation: count-fade-in 0.32s ease-out 260ms both; }
 .animate-section-celebrate { animation: section-celebrate 0.8s ease-out; }
 
+/* ── BEGRUESSUNG: Wort-fuer-Wort-Einblendung ──────────────────────
+   Gemeinsam im Bento-Startseiten-Mockup entworfen und von dort
+   uebernommen: der arabische Gruss blendet wortweise ein, "Salam,
+   {Name}" folgt leicht verzoegert. */
+@keyframes greet-word-in { to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes greet-fade-in { to { opacity: 1; } }
+.greet-ar span {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(5px) scale(0.92);
+  animation: greet-word-in 0.5s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+.greet-name-anim { opacity: 0; animation: greet-fade-in 0.4s ease-out 820ms forwards; }
+
+/* ── SPLIT-FLAP-COUNTDOWN ──────────────────────────────────────────
+   Jede Ziffer kippt wie am Flughafen-Anzeiger statt sich einfach
+   auszutauschen - FlapDigit in TodayCard.tsx steuert per Ref, wann
+   geflippt wird, hier nur die reine 3D-Optik. */
+.flap-digits { display: flex; }
+.flap { position: relative; width: 24px; height: 32px; perspective: 240px; }
+/* Eigener Rahmen+Hintergrund JE Ziffer-Flaeche statt auf dem
+   gemeinsamen Elternelement mit overflow:hidden: Ein Vorfahr mit
+   overflow:hidden + border-radius ueber einem 3D-transformierten
+   Nachfahren (perspective/backface-visibility) malt in manchen
+   Browsern (beobachtet in WebKit/Chromium) nur die erste Flap-Box
+   korrekt, die zweite blieb dann unsichtbar/ungerahmt - deshalb traegt
+   hier jede Flaeche ihren Rahmen selbst, nur die beiden AEUSSEREN Ecken
+   sind abgerundet, damit es trotzdem wie eine einzige Box wirkt. */
+.flap-face {
+  position: absolute; inset: 0;
+  backface-visibility: hidden;
+  background: var(--app-card);
+  border-top: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--app-border);
+  border-left: 1px solid var(--app-border);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 18px;
+}
+.flap:first-child .flap-face { border-top-left-radius: 7px; border-bottom-left-radius: 7px; }
+.flap:last-child .flap-face { border-right: 1px solid var(--app-border); border-top-right-radius: 7px; border-bottom-right-radius: 7px; }
+.flap-face::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px;
+  background: var(--app-border); opacity: 0.8;
+}
+.flap-back { transform: rotateX(180deg); }
+.flap-digit {
+  position: absolute; inset: 0; transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.37, 0, 0.63, 1);
+}
+.flap.flip .flap-digit { transform: rotateX(-180deg); }
+
 /* ═══════════════════════════════════════════
    VIEW TRANSITIONS
 ═══════════════════════════════════════════ */
+/* Die Browser-eigene View-Transition-Ebene legt sich waehrend der
+   Animation ueber die komplette Seite (auch ueber den Dynamic-Island-/
+   Notch-Bereich) und hat von Haus aus KEINEN eigenen Hintergrund - die
+   alte/neue Seite ist nur ein bewegtes Standbild. Beim seitlichen
+   Wischen (swipe-out-left/-right, translateX) ist deshalb kurz ein
+   Streifen frei, an dem bisher die native Flaeche HINTER der WKWebView
+   durchschien (Standard-Schwarz) statt der App-Hintergrundfarbe - genau
+   im Bereich der Notch sichtbar. */
+::view-transition {
+  background-color: var(--app-bg);
+}
+::view-transition-group(root) {
+  background-color: var(--app-bg);
+}
 ::view-transition-old(root) {
   animation: 160ms var(--ease-out) both fade-out;
 }
@@ -435,10 +579,13 @@
   .animate-pulse-ring { animation: none; }
   .animate-glow-pulse { animation: none; opacity: 0.7; }
   .animate-shake, .animate-pop { animation: none; }
+  .splash-step-0, .splash-step-1, .splash-step-2, .splash-step-3 { animation: none; opacity: 1; transform: none; }
   /* Sawab-Moment ohne Bewegung: Der Ring entfaellt, Haekchen und Zeile
      blenden nur ein. Die Aussage bleibt, das Herumspringen nicht. */
   .animate-sawab-ring { animation: none; opacity: 0; }
   .animate-sawab-mark { animation: fade-in 0.2s ease both; }
+  .greet-ar span, .greet-name-anim { animation: none; opacity: 1; transform: none; }
+  .flap-digit { transition: none; }
   .animate-sawab-text { animation: fade-in 0.2s ease 0.1s both; }
   /* Druckreaktion ohne Bewegung: Deckkraft statt Groessenaenderung */
   .press-feedback button:not(:disabled) { transition: opacity 0.12s ease; }

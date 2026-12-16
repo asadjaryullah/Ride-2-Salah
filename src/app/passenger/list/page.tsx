@@ -12,6 +12,7 @@ import { openWhatsAppChat } from '@/lib/share';
 import { getCurrentPosition } from '@/lib/geolocation';
 import { Capacitor } from '@capacitor/core';
 import { hapticSuccess } from '@/lib/haptics';
+import { fireConfetti } from '@/components/Confetti';
 
 type BookingSuccess = { driverName: string; driverPhone: string; rideId: string };
 
@@ -164,6 +165,7 @@ function PassengerListContent() {
 
           const bookedRide = rides.find(r => r.id === rideId);
           hapticSuccess();
+          fireConfetti('--app-blue');
           setBookingSuccess({
             driverName: bookedRide?.driver_name || "Fahrer",
             driverPhone: bookedRide?.driver_phone || "",
@@ -206,7 +208,7 @@ function PassengerListContent() {
       {!loading && existingRideId && (
         <button
           onClick={() => router.push(`/passenger/dashboard?rideId=${existingRideId}`)}
-          className="w-full max-w-md mb-4 flex items-center justify-between gap-3 rounded-2xl p-4 text-left active:scale-[0.98] transition-transform"
+          className="w-full max-w-md mb-4 flex items-center justify-between gap-3 rounded-2xl p-4 text-left active:scale-[0.97] transition-transform"
           style={{ background: 'var(--app-emerald-dim)', border: '1px solid var(--app-emerald)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
         >
           <div className="min-w-0">

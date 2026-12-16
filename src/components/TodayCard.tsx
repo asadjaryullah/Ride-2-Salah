@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Car, User } from 'lucide-react';
 
 type Prayer = { id: string; name: string; time: string };
@@ -52,6 +52,66 @@ function getBerlinMinutes() {
   return toMinutes(hhmm);
 }
 
+/* Eine Ziffer, die wie am Flughafen-Anzeiger kippt statt sich einfach
+   auszutauschen - Back-Flaeche zeigt schon den naechsten Wert (per CSS
+   um 180 Grad vorgedreht), das Kippen der ganzen Karte bringt sie
+   aufrecht nach vorn. Nach dem Flip wird die Drehung ohne Uebergang
+   zurueckgesetzt UND gleichzeitig der neue Text auf die Vorderseite
+   gesetzt, damit kein kurzes Zurueckspringen zum alten Wert sichtbar
+   wird (gleiches Muster wie im Bento-Mockup, hier per Ref statt
+   document.getElementById). */
+function FlapDigit({ value, color }: { value: string; color: string }) {
+  const flapRef = useRef<HTMLDivElement>(null);
+  const digitRef = useRef<HTMLDivElement>(null);
+  const [frontValue, setFrontValue] = useState(value);
+  const [backValue, setBackValue] = useState(value);
+  const prevValue = useRef(value);
+
+  useEffect(() => {
+    if (value === prevValue.current) return;
+    setBackValue(value);
+    const flap = flapRef.current;
+    const digit = digitRef.current;
+    if (!flap || !digit) { setFrontValue(value); prevValue.current = value; return; }
+    flap.classList.add('flip');
+    const t = setTimeout(() => {
+      digit.style.transition = 'none';
+      flap.classList.remove('flip');
+      setFrontValue(value);
+      void digit.offsetHeight;
+      digit.style.transition = '';
+      prevValue.current = value;
+    }, 520);
+    return () => clearTimeout(t);
+  }, [value]);
+
+  return (
+    <div className="flap" ref={flapRef}>
+      <div className="flap-digit" ref={digitRef}>
+        <div className="flap-face flap-front font-mono-app" style={{ color }}>{frontValue}</div>
+        <div className="flap-face flap-back font-mono-app" style={{ color }}>{backValue}</div>
+      </div>
+    </div>
+  );
+}
+
+/* Split-Flap-Darstellung fuer den Countdown, wenn er als zweistellige
+   Minutenzahl vorliegt ("NN Min") - bei "Xh Ym" oder "-" (siehe
+   countdown-Berechnung unten) bleibt die bisherige flache Zahl, weil
+   dafuer nie zwei feste Ziffern-Boxen gedacht waren. */
+function FlapCountdown({ minsLeft, color }: { minsLeft: number; color: string }) {
+  const padded = String(minsLeft).padStart(2, '0');
+  return (
+    <div className="flex items-center gap-2">
+      <div className="flap-digits">
+        <FlapDigit value={padded[0]} color={color} />
+        <FlapDigit value={padded[1]} color={color} />
+      </div>
+      <span className="text-xs font-bold uppercase" style={{ color: 'var(--app-text2)' }}>Min</span>
+    </div>
+  );
+}
+
 export default function TodayCard(p: Props) {
   const [minsLeft, setMinsLeft] = useState<number | null>(null);
   const shown = p.selectedPrayer ?? p.nextPrayer;
@@ -93,7 +153,12 @@ export default function TodayCard(p: Props) {
         transition: 'background-color 0.3s ease-out, border-color 0.3s ease-out, box-shadow 0.3s ease-out',
       }}>
 
-      <div className="absolute right-4 top-9 text-[68px] opacity-[0.07] select-none pointer-events-none leading-none">
+      {/* Sitzt bewusst nur in der Kopfzeile ("Naechstes Gebet heute"), nicht
+          mehr tiefer - seit dem Split-Flap-/Wisch-Griff-Umbau ist die Karte
+          enger gepackt, und bei 68px ueberlappte das Wasserzeichen die
+          Countdown-Zahl/Flap-Ziffern direkt (je nach Emoji-Eigenfarbe trotz
+          7% Deckkraft deutlich sichtbar, z.B. beim orange-rosa "Maghrib"). */}
+      <div className="absolute right-3 top-2 text-[38px] opacity-[0.08] select-none pointer-events-none leading-none">
         {icon}
       </div>
 
@@ -122,45 +187,61 @@ export default function TodayCard(p: Props) {
             </p>
             <p className="text-sm mt-1" style={{ color: 'var(--app-text2)' }}>{shown.time} Uhr</p>
           </div>
-          <p key={countdown} className="font-mono-app text-4xl font-bold leading-none tabular-nums animate-count-in"
-            style={{ color: isClose ? 'var(--app-emerald)' : 'var(--app-gold)', letterSpacing: '-0.02em' }}>
-            {countdown}
-          </p>
+          {minsLeft !== null && minsLeft < 60 ? (
+            <FlapCountdown minsLeft={minsLeft} color={isClose ? 'var(--app-emerald)' : 'var(--app-gold)'} />
+          ) : (
+            <p key={countdown} className="font-mono-app text-4xl font-bold leading-none tabular-nums animate-count-in"
+              style={{ color: isClose ? 'var(--app-emerald)' : 'var(--app-gold)', letterSpacing: '-0.02em' }}>
+              {countdown}
+            </p>
+          )}
         </div>
 
-        {/* Gebetszeiten — antippbar, um für ein anderes Gebet zu planen */}
+        {/* Gebetszeiten — antippbar, um für ein anderes Gebet zu planen.
+            Verbundene Punkte-Schiene statt einzelner Pillen: Ring = naechstes
+            Gebet, gefuellter Punkt = gerade ausgewaehlt - zeigt auf einen
+            Blick, wo im Tagesablauf man gerade steht (gleiches Prinzip wie
+            eine Kapitel-Fortschrittsanzeige, nur fuer den Gebetstag). */}
         {p.allPrayers.length > 0 && (
-          <div className="mt-4 pt-3 flex gap-1" style={{ borderTop: '1px solid var(--app-border)' }}>
-            {p.allPrayers.map((pr) => {
-              const active = pr.id === shown.id;
-              const isTheNext = !!p.nextPrayer && pr.id === p.nextPrayer.id;
-              return (
-                <button
-                  key={pr.id}
-                  onClick={() => p.onSelectPrayer(pr)}
-                  aria-pressed={active}
-                  aria-label={`${pr.name} um ${pr.time} Uhr auswählen`}
-                  className="flex-1 min-w-0 flex flex-col items-center gap-0.5 py-1.5 rounded-lg relative active:scale-[0.94] transition-transform"
-                  style={{
-                    touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
-                    background: active ? 'var(--app-gold-dim)' : 'transparent',
-                    border: `1px solid ${active ? 'var(--app-gold)' : 'transparent'}`,
-                  }}>
-                  {isTheNext && !active && (
-                    <span className="absolute top-1 right-1 w-1 h-1 rounded-full"
-                      style={{ background: 'var(--app-gold)' }} />
-                  )}
-                  <span className="text-[9px] font-bold uppercase tracking-wide truncate max-w-full px-0.5"
-                    style={{ color: active ? 'var(--app-gold)' : 'var(--app-text3)' }}>
-                    {pr.name}
-                  </span>
-                  <span className="font-mono-app text-[11px] font-bold tabular-nums"
-                    style={{ color: active ? 'var(--app-gold)' : 'var(--app-text2)' }}>
-                    {pr.time}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="mt-4 pt-3" style={{ borderTop: '1px solid var(--app-border)' }}>
+            <div className="flex gap-1 relative">
+              <div className="absolute left-[10%] right-[10%] h-px pointer-events-none" style={{ top: 9.5, background: 'var(--app-border)' }} />
+              {p.allPrayers.map((pr) => {
+                const active = pr.id === shown.id;
+                const isTheNext = !!p.nextPrayer && pr.id === p.nextPrayer.id;
+                return (
+                  <button
+                    key={pr.id}
+                    onClick={() => p.onSelectPrayer(pr)}
+                    aria-pressed={active}
+                    aria-label={`${pr.name} um ${pr.time} Uhr auswählen`}
+                    className="flex-1 min-w-0 flex flex-col items-center gap-1 py-1 rounded-lg relative active:scale-[0.97]"
+                    style={{
+                      touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
+                      transition: 'transform 150ms ease-out',
+                    }}>
+                    <span
+                      className="rounded-full shrink-0"
+                      style={{
+                        width: 11, height: 11,
+                        background: active ? 'var(--app-gold)' : 'var(--app-surface1)',
+                        border: `2px solid ${active || isTheNext ? 'var(--app-gold)' : 'var(--app-border)'}`,
+                        transform: active ? 'scale(1.15)' : 'scale(1)',
+                        transition: 'transform 200ms ease-out, background-color 200ms ease-out, border-color 200ms ease-out',
+                      }}
+                    />
+                    <span className="text-[9px] font-bold uppercase tracking-wide truncate max-w-full px-0.5"
+                      style={{ color: active ? 'var(--app-gold)' : 'var(--app-text3)' }}>
+                      {pr.name}
+                    </span>
+                    <span className="font-mono-app text-[11px] font-bold tabular-nums"
+                      style={{ color: active ? 'var(--app-gold)' : 'var(--app-text2)' }}>
+                      {pr.time}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
@@ -169,7 +250,7 @@ export default function TodayCard(p: Props) {
           <div className="mt-3 pt-3" style={{ borderTop: '1px solid var(--app-border)' }}>
             {p.activeDriverRide && (
               <button onClick={p.onOpenDriverRide}
-                className="w-full flex items-center justify-between gap-3 rounded-xl p-3 text-left active:scale-[0.98] transition-transform"
+                className="w-full flex items-center justify-between gap-3 rounded-xl p-3 text-left active:scale-[0.97] transition-transform"
                 style={{ background: 'var(--app-gold-dim)', border: '1px solid var(--app-gold)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}>
                 <div className="min-w-0">
                   <span className="flex items-center gap-1.5 mb-0.5">
@@ -191,7 +272,7 @@ export default function TodayCard(p: Props) {
 
             {p.activePassengerRide && (
               <button onClick={p.onOpenPassengerRide}
-                className={`w-full flex items-center justify-between gap-3 rounded-xl p-3 text-left active:scale-[0.98] transition-transform ${p.activeDriverRide ? 'mt-2' : ''}`}
+                className={`w-full flex items-center justify-between gap-3 rounded-xl p-3 text-left active:scale-[0.97] transition-transform ${p.activeDriverRide ? 'mt-2' : ''}`}
                 style={{ background: 'var(--app-emerald-dim)', border: '1px solid var(--app-emerald)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}>
                 <div className="min-w-0">
                   <span className="flex items-center gap-1.5 mb-0.5">
@@ -262,7 +343,7 @@ export default function TodayCard(p: Props) {
               <button
                 onClick={p.onToggleRequest}
                 disabled={p.togglingRequest}
-                className="flex-1 py-2 rounded-xl text-[11px] font-bold transition-colors active:scale-[0.96]"
+                className="flex-1 py-2 rounded-xl text-[11px] font-bold transition-colors active:scale-[0.97]"
                 style={{
                   touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
                   background: p.myRideRequest ? 'var(--app-blue-dim)' : 'var(--app-surface1)',
@@ -275,7 +356,7 @@ export default function TodayCard(p: Props) {
               <button
                 onClick={p.onToggleMaybe}
                 disabled={p.togglingMaybe}
-                className="flex-1 py-2 rounded-xl text-[11px] font-bold transition-colors active:scale-[0.96]"
+                className="flex-1 py-2 rounded-xl text-[11px] font-bold transition-colors active:scale-[0.97]"
                 style={{
                   touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
                   background: p.myDriverMaybe ? 'var(--app-gold-dim)' : 'var(--app-surface1)',
@@ -287,7 +368,7 @@ export default function TodayCard(p: Props) {
 
               <button
                 onClick={p.onOfferRide}
-                className="flex-1 py-2 rounded-xl text-[11px] font-bold transition-colors active:scale-[0.96]"
+                className="flex-1 py-2 rounded-xl text-[11px] font-bold transition-colors active:scale-[0.97]"
                 style={{
                   touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
                   background: 'var(--app-gold)', border: '1px solid var(--app-gold)', color: '#fff',

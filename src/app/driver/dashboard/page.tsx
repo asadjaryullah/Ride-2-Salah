@@ -10,9 +10,17 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { todayBerlin } from '@/lib/date';
 import { shareText, openWhatsAppChat } from '@/lib/share';
-import { Browser } from '@capacitor/browser';
-import { Capacitor } from '@capacitor/core';
 import { watchPosition, clearWatch } from '@/lib/geolocation';
+import { Capacitor } from '@capacitor/core';
+import { RideLiveActivity } from '@/lib/ride-live-activity';
+import PullToRefresh from '@/components/PullToRefresh';
+
+// Grobe ETA-Schaetzung ohne zusaetzlichen Directions-API-Aufruf: ca. 30 km/h
+// Durchschnittsgeschwindigkeit im Ort angenommen (500m/Minute) - reicht fuer
+// die Dynamic-Island-Anzeige, muss keine exakte Routen-Zeit sein.
+function estimateEtaMinutes(distanceMeters: number) {
+  return Math.max(0, Math.round(distanceMeters / 500));
+}
 
 const MAP_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
 const MOSQUE_LOCATION = { lat: 49.685590, lng: 8.593480 };
@@ -86,6 +94,18 @@ export default function DriverDashboard() {
 
   const rideEndedRef = useRef(false);
   const gpsErrorShownRef = useRef(false);
+  // Das Info-Panel unten ist ein eigener Scroll-Container (overflow-y-auto),
+  // nicht die Seite selbst - PullToRefresh muss deshalb dessen scrollTop
+  // pruefen statt window.scrollY, das hier nie ueber 0 steigt.
+  const infoPanelRef = useRef<HTMLDivElement>(null);
+  const liveActivityStartedRef = useRef(false);
+  const lastLiveActivityUpdateRef = useRef(0);
+  // Letzte an die Live Activity gesendeten Werte (ausser Mitfahrer-Zahl) -
+  // damit fetchPassengers() unten sofort ein update() mit der neuen Zahl
+  // schicken kann, ohne auf den naechsten 8s-GPS-Takt warten zu muessen.
+  const lastLiveActivityEtaRef = useRef(0);
+  const lastLiveActivityStageRef = useRef<0 | 1 | 2>(0);
+  const lastLiveActivityStatusRef = useRef('Fahrt gestartet');
 
   // Refs für Notification-Logik
   const previousCountRef = useRef(0);
@@ -99,6 +119,8 @@ export default function DriverDashboard() {
   // Live-Passenger-Ref für GPS-Closure + bereits benachrichtigte Passagiere
   const passengersRef = useRef<any[]>([]);
   const notifiedApproachRef = useRef<Set<string>>(new Set());
+  const notifiedEtaRef = useRef<Set<string>>(new Set());
+  const notifiedDepartureRef = useRef(false);
 
   // Cleanup undo interval on unmount
   useEffect(() => {
@@ -160,6 +182,17 @@ export default function DriverDashboard() {
         const currentCount = data.length;
         const prevCount = previousCountRef.current;
         if (!isFirstLoadRef.current) {
+          // Mitfahrer-Zahl in der Live Activity sofort nachziehen, nicht
+          // erst beim naechsten 8s-GPS-Takt - die anderen Felder bleiben
+          // unveraendert (letzter bekannter Stand aus den Refs).
+          if (currentCount !== prevCount && liveActivityStartedRef.current) {
+            RideLiveActivity.update({
+              statusText: lastLiveActivityStatusRef.current,
+              etaMinutes: lastLiveActivityEtaRef.current,
+              stage: lastLiveActivityStageRef.current,
+              passengerCount: currentCount,
+            }).catch(() => {});
+          }
           if (currentCount > prevCount) {
             setCountDelta('up');
             const newPassenger = data[data.length - 1];
@@ -205,6 +238,12 @@ export default function DriverDashboard() {
         body: JSON.stringify({ ride_id: rideId }),
       });
       if (!res.ok) throw new Error((await res.json()).error || 'Fehler');
+      RideLiveActivity.end({
+        statusText: 'Angekommen',
+        etaMinutes: 0,
+        stage: 2,
+        passengerCount: passengersRef.current.length,
+      }).catch(() => {});
       router.push('/arrival');
     } catch (err: any) {
       toast.error("Fehler: " + err.message);
@@ -253,6 +292,7 @@ export default function DriverDashboard() {
     await supabase.from('bookings').delete().eq('ride_id', rideId);
     const { error } = await supabase.from('rides').delete().eq('id', rideId);
     if (!error) {
+      RideLiveActivity.end().catch(() => {});
       router.push('/');
     } else {
       toast.error("Fehler beim Stornieren: " + error.message);
@@ -289,8 +329,98 @@ export default function DriverDashboard() {
           handleEndRide(true);
         }
 
-        // Proximity push: 500 m zur Abholstelle → einmalige Benachrichtigung pro Passagier
         const { data: { session } } = await supabase.auth.getSession();
+
+        // Dynamic Island / Sperrbildschirm - hoechstens alle 8s aktualisieren,
+        // nicht bei jedem (deutlich haeufigeren) GPS-Takt.
+        const now = Date.now();
+        if (now - lastLiveActivityUpdateRef.current > 8000) {
+          lastLiveActivityUpdateRef.current = now;
+          const etaMinutes = estimateEtaMinutes(distance);
+          lastLiveActivityEtaRef.current = etaMinutes;
+          if (!liveActivityStartedRef.current) {
+            liveActivityStartedRef.current = true;
+            lastLiveActivityStageRef.current = 0;
+            lastLiveActivityStatusRef.current = 'Fahrt gestartet';
+            RideLiveActivity.start({
+              role: 'driver',
+              prayerName: ridePrayerName || 'Gebet',
+              rideId: rideId || '',
+              statusText: lastLiveActivityStatusRef.current,
+              etaMinutes,
+              stage: 0,
+              passengerCount: passengersRef.current.length,
+            }).then((result) => {
+              // start() loest nie ab (reject), sondern meldet ein
+              // Fehlschlagen ueber {started:false, reason} - ohne diese
+              // Auswertung verschwindet der Grund bisher komplett lautlos.
+              if (!result?.started) {
+                console.error('Live Activity nicht gestartet:', result?.reason);
+                toast.error('Live Activity nicht gestartet: ' + (result?.reason || 'unbekannt'));
+              }
+            }).catch((err) => {
+              console.error('Live Activity start() fehlgeschlagen:', err);
+            });
+
+            // Einmalige Push an alle Mitfahrer, sobald der Fahrer wirklich
+            // losfaehrt (erster GPS-Fix nach Fahrtstart).
+            if (!notifiedDepartureRef.current) {
+              notifiedDepartureRef.current = true;
+              fetch('/api/notify-departed', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${session?.access_token ?? ''}`,
+                },
+                body: JSON.stringify({
+                  ride_id: rideId,
+                  driver_name: passengersRef.current[0]?.driver_name ?? '',
+                }),
+              }).catch((e) => console.error('notify-departed: keine Verbindung', e));
+            }
+          } else {
+            lastLiveActivityStageRef.current = 1;
+            lastLiveActivityStatusRef.current = 'Fahrt läuft';
+            RideLiveActivity.update({
+              statusText: lastLiveActivityStatusRef.current,
+              etaMinutes,
+              stage: 1,
+              passengerCount: passengersRef.current.length,
+            }).catch(() => {});
+          }
+        }
+
+        // Heads-up-Push pro Mitfahrer: ca. 3 Minuten ETA zur Abholstelle.
+        for (const p of passengersRef.current) {
+          if (!p.pickup_lat || !p.pickup_lon) continue;
+          if (notifiedEtaRef.current.has(p.passenger_id)) continue;
+          const etaToPassenger = estimateEtaMinutes(getDistanceInMeters(lat, lng, p.pickup_lat, p.pickup_lon));
+          if (etaToPassenger <= 3) {
+            try {
+              const res = await fetch('/api/notify-eta', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${session?.access_token ?? ''}`,
+                },
+                body: JSON.stringify({
+                  ride_id: rideId,
+                  passenger_id: p.passenger_id,
+                  driver_name: p.driver_name ?? '',
+                }),
+              });
+              if (res.ok) {
+                notifiedEtaRef.current.add(p.passenger_id);
+              } else {
+                console.error('notify-eta:', res.status, await res.text().catch(() => ''));
+              }
+            } catch (e) {
+              console.error('notify-eta: keine Verbindung', e);
+            }
+          }
+        }
+
+        // Proximity push: 500 m zur Abholstelle → einmalige Benachrichtigung pro Passagier
         for (const p of passengersRef.current) {
           if (!p.pickup_lat || !p.pickup_lon) continue;
           if (notifiedApproachRef.current.has(p.passenger_id)) continue;
@@ -377,8 +507,11 @@ export default function DriverDashboard() {
   return (
     <div className="min-h-screen flex flex-col relative" style={{ background: 'var(--app-bg)' }}>
 
-      {/* Zurück-Button */}
-      <div className="absolute top-4 left-4 z-50">
+      {/* Zurück-Button - top per env(safe-area-inset-top) statt fix, da die
+          Karte darunter bewusst randlos bis unter die Dynamic Island geht
+          (seit viewport-fit=cover) und der Knopf sonst darunter sitzen
+          wuerde. */}
+      <div className="absolute left-4 z-50" style={{ top: 'calc(1rem + env(safe-area-inset-top))' }}>
         <Button
           size="icon"
           className="rounded-full shadow-md h-10 w-10"
@@ -426,9 +559,10 @@ export default function DriverDashboard() {
       </div>
 
       {/* INFO UNTEN */}
-      <div className="flex-1 p-6 -mt-6 rounded-t-3xl z-10 shadow-up overflow-y-auto pb-10" style={{ background: 'var(--app-surface2)' }}>
+      <div ref={infoPanelRef} className="flex-1 p-6 -mt-6 rounded-t-3xl z-10 shadow-up overflow-y-auto overscroll-contain pb-10" style={{ background: 'var(--app-surface2)' }}>
         <div className="w-12 h-1 rounded-full mx-auto mb-6" style={{ background: 'var(--app-border)' }}></div>
 
+        <PullToRefresh onRefresh={() => window.location.reload()} scrollRef={infoPanelRef} contentClassName="">
         <div className="flex justify-between items-center mb-4">
           <h1 className="text-2xl font-bold" style={{ color: 'var(--app-text)' }}>Aktive Fahrt</h1>
           <span className="text-xs font-bold px-2 py-1 rounded-full animate-pulse" style={{ background: 'var(--app-emerald-dim)', color: 'var(--app-emerald)' }}>
@@ -520,14 +654,25 @@ export default function DriverDashboard() {
                  const origin = `${startPoint?.lat},${startPoint?.lng}`;
                  const destination = `${MOSQUE_LOCATION.lat},${MOSQUE_LOCATION.lng}`;
                  const waypoints = passengers.map(p => `${p.pickup_lat},${p.pickup_lon}`).join('|');
-                 const url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&waypoints=${waypoints}&travelmode=driving`;
-                 // maps.google.com ist bei iOS/Android als Universal Link fuer
-                 // die jeweils installierte Karten-App registriert - der
-                 // In-App-Browser reicht das zuverlaessiger weiter als
-                 // window.open, das in der nativen App sonst ueber den
-                 // System-Browser liefe.
-                 if (Capacitor.isNativePlatform()) Browser.open({ url });
-                 else window.open(url, '_blank');
+                 const webUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&waypoints=${waypoints}&travelmode=driving`;
+                 if (Capacitor.getPlatform() === 'ios') {
+                   // Universal Links (https://maps.google.com/...) werden von
+                   // iOS nicht zuverlaessig direkt an die Maps-App
+                   // weitergereicht, wenn sie aus einer FREMDEN App heraus per
+                   // UIApplication.open() geoeffnet werden (genau das macht
+                   // Capacitors WKWebView-Delegate fuer window.open) - iOS
+                   // zeigt dann zuerst Safari, das erst per Smart-Banner zur
+                   // App wechselt. Das offizielle comgooglemaps://-Schema
+                   // umgeht Universal Links komplett und oeffnet die
+                   // installierte App direkt, ganz ohne Zwischenschritt.
+                   window.location.href = `comgooglemaps://?saddr=${origin}&daddr=${destination}&waypoints=${waypoints}&directionsmode=driving`;
+                   // Unbekanntes URL-Schema (App nicht installiert) loest
+                   // weder Fehler noch sichtbare Reaktion aus - nach kurzer
+                   // Wartezeit auf die Web-Variante zurueckfallen.
+                   setTimeout(() => { window.open(webUrl, '_blank'); }, 500);
+                 } else {
+                   window.open(webUrl, '_blank');
+                 }
               }}
             >
               <Navigation className="mr-1.5" size={17} /> Navigation
@@ -570,6 +715,7 @@ export default function DriverDashboard() {
             <XCircle className="mr-2" size={18} /> Fahrt absagen
           </Button>
         </div>
+        </PullToRefresh>
 
       </div>
 

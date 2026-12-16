@@ -3,6 +3,11 @@
 import { useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 
+// Modul-weit statt im Hook, damit es auch bei einem erneuten Mounten der
+// Komponente auf derselben Seite (z.B. React StrictMode) nur einmal greift -
+// setzt sich bei jedem echten Neuladen der Seite von selbst zurueck.
+let reloadingForNewServiceWorker = false;
+
 function urlBase64ToUint8Array(base64String: string) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -57,6 +62,18 @@ export default function PushManager() {
 
     // Service Worker immer registrieren, damit Offline-Caching für alle greift
     navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+    /* Ohne das hier uebernimmt ein neuer Service Worker zwar sofort die
+       Kontrolle (skipWaiting()/clients.claim() im Worker selbst), aber die
+       schon laufende Seite haengt weiter an den alten, bereits geladenen
+       JS-Dateien fest - sichtbar wurde ein Update bisher erst beim naechsten
+       (zweiten) App-Start. Ein einmaliger Reload bei "controllerchange"
+       holt die neue Version sofort beim naechsten Neustart/Fortsetzen nach. */
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloadingForNewServiceWorker) return;
+      reloadingForNewServiceWorker = true;
+      window.location.reload();
+    }, { once: true });
 
     const tryRenew = (token?: string) => {
       if (!token) return;
