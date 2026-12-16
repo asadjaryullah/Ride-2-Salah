@@ -30,6 +30,13 @@ export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState<'settings' | 'stats'>('stats');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteCountdown, setDeleteCountdown] = useState(10);
+
+  useEffect(() => {
+    if (!showDeleteConfirm || deleteCountdown <= 0) return;
+    const timer = setTimeout(() => setDeleteCountdown(s => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [showDeleteConfirm, deleteCountdown]);
 
   const handleDeleteAccount = async () => {
     setDeletingAccount(true);
@@ -365,7 +372,7 @@ export default function ProfilePage() {
               <div className="pt-4">
                 <button
                   type="button"
-                  onClick={() => setShowDeleteConfirm(true)}
+                  onClick={() => { setDeleteCountdown(10); setShowDeleteConfirm(true); }}
                   className="w-full flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold transition-opacity hover:opacity-80"
                   style={{ background: 'rgba(240,98,146,0.08)', border: '1px solid rgba(240,98,146,0.25)', color: 'var(--app-rose)' }}
                 >
@@ -413,20 +420,24 @@ export default function ProfilePage() {
               </div>
 
               <button
+                type="button"
                 onClick={handleDeleteAccount}
-                disabled={deletingAccount}
-                className="w-full py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-opacity hover:opacity-80"
+                disabled={deletingAccount || deleteCountdown > 0}
+                className="w-full py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-opacity active:scale-[0.97] transition-transform disabled:opacity-60"
                 style={{ background: 'var(--app-rose)', color: '#fff' }}
               >
                 {deletingAccount
                   ? <><Loader2 size={16} className="animate-spin" /> Wird gelöscht…</>
+                  : deleteCountdown > 0
+                  ? <>Ja, endgültig löschen ({deleteCountdown})</>
                   : <><Trash2 size={16} /> Ja, Konto endgültig löschen</>}
               </button>
 
               <button
+                type="button"
                 onClick={() => setShowDeleteConfirm(false)}
                 disabled={deletingAccount}
-                className="w-full py-3 rounded-xl text-sm font-semibold"
+                className="w-full py-3 rounded-xl text-sm font-semibold active:scale-[0.97] transition-transform disabled:opacity-60"
                 style={{ background: 'var(--app-card)', border: '1px solid var(--app-border)', color: 'var(--app-text3)' }}
               >
                 Abbrechen
