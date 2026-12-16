@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import {
-  User, Phone, Save, Loader2, Calendar, BadgeInfo, Lock, MessageSquareWarning, List, LogOut,
+  User, Phone, Save, Loader2, Calendar, BadgeInfo, Lock, MessageSquareWarning, List, LogOut, Trash2, AlertTriangle,
   Settings, BarChart2, TrendingUp, Car, Footprints, ChevronLeft, ChevronRight, Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -18,7 +18,6 @@ import ThemeSettings from '@/components/ThemeSettings';
 import { openWhatsAppChat } from '@/lib/share';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
-import { WidgetSync } from '@/lib/widget-sync';
 import { fireConfetti } from '@/components/Confetti';
 
 const ADMIN_WHATSAPP = "+4915904273761";
@@ -29,13 +28,30 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'settings' | 'stats'>('stats');
-  // Nur zur Fehlersuche, ob die geteilten Zikr-Daten das Widget
-  // erreichen - spaeter wieder entfernen, sobald das geklaert ist.
-  const [widgetDebug, setWidgetDebug] = useState<any>(null);
-  useEffect(() => {
-    if (Capacitor.getPlatform() !== 'ios') return;
-    WidgetSync.debugStatus().then(setWidgetDebug).catch((e) => setWidgetDebug({ error: String(e) }));
-  }, []);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+
+  const handleDeleteAccount = async () => {
+    setDeletingAccount(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+      const res = await fetch('/api/delete-account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token ?? ''}` },
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || 'Konto konnte nicht gelöscht werden.');
+      }
+      await supabase.auth.signOut();
+      router.replace('/login');
+    } catch (err: any) {
+      toast.error(err?.message || 'Konto konnte nicht gelöscht werden.');
+      setDeletingAccount(false);
+      setShowDeleteConfirm(false);
+    }
+  };
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -345,19 +361,79 @@ export default function ProfilePage() {
                 </button>
               </div>
 
-              {widgetDebug && (
-                <div className="mt-3 p-3 rounded-xl text-[11px] font-mono leading-relaxed"
-                  style={{ background: 'var(--app-surface1)', color: 'var(--app-text3)', border: '1px dashed var(--app-border)' }}>
-                  <div style={{ fontWeight: 700, marginBottom: 4 }}>Widget-Debug (temporär)</div>
-                  <pre style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{JSON.stringify(widgetDebug, null, 2)}</pre>
-                </div>
-              )}
+              {/* KONTO LÖSCHEN */}
+              <div className="pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteConfirm(true)}
+                  className="w-full flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold transition-opacity hover:opacity-80"
+                  style={{ background: 'rgba(240,98,146,0.08)', border: '1px solid rgba(240,98,146,0.25)', color: 'var(--app-rose)' }}
+                >
+                  <Trash2 size={18} /> Konto löschen
+                </button>
+              </div>
 
             </div>
           </div>
         </div>
       ) : (
         <StatsTab />
+      )}
+
+      {/* ── KONTO LÖSCHEN: Bestaetigung ──
+          Gleiches Bottom-Sheet-Muster wie "Termin bearbeiten" in
+          admin/page.tsx, hier mit deutlicher Warnung statt eines
+          Formulars - Apple verlangt einen Bestaetigungsschritt vor dem
+          endgueltigen Loeschen (Guideline 5.1.1(v)). */}
+      {showDeleteConfirm && (
+        <div
+          className="fixed inset-0 z-[60] flex items-end"
+          style={{ background: 'rgba(0,0,0,0.55)' }}
+          onClick={() => !deletingAccount && setShowDeleteConfirm(false)}
+        >
+          <div
+            className="w-full rounded-t-3xl animate-in slide-in-from-bottom-4 duration-300"
+            style={{ background: 'var(--app-surface2)', border: '1px solid var(--app-border)', paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex justify-center pt-4 pb-2">
+              <div className="w-10 h-1 rounded-full" style={{ background: 'var(--app-border)' }} />
+            </div>
+
+            <div className="px-6 pb-2 space-y-4">
+              <div className="flex items-start gap-3">
+                <AlertTriangle size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--app-rose)' }} />
+                <div>
+                  <h3 className="text-base font-extrabold" style={{ color: 'var(--app-text)' }}>Konto wirklich löschen?</h3>
+                  <p className="text-sm mt-1" style={{ color: 'var(--app-text2)' }}>
+                    Dein Profil, alle Zusagen, Fahrten, Zikr- und Besuchsdaten werden unwiderruflich gelöscht.
+                    Das kann nicht rückgängig gemacht werden.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={handleDeleteAccount}
+                disabled={deletingAccount}
+                className="w-full py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-opacity hover:opacity-80"
+                style={{ background: 'var(--app-rose)', color: '#fff' }}
+              >
+                {deletingAccount
+                  ? <><Loader2 size={16} className="animate-spin" /> Wird gelöscht…</>
+                  : <><Trash2 size={16} /> Ja, Konto endgültig löschen</>}
+              </button>
+
+              <button
+                onClick={() => setShowDeleteConfirm(false)}
+                disabled={deletingAccount}
+                className="w-full py-3 rounded-xl text-sm font-semibold"
+                style={{ background: 'var(--app-card)', border: '1px solid var(--app-border)', color: 'var(--app-text3)' }}
+              >
+                Abbrechen
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </main>
   );
