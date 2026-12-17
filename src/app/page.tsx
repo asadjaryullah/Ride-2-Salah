@@ -9,7 +9,6 @@ import { LESSON_KIND_LABEL, formatLessonDate, loadLessonProgress } from '@/lib/l
 import { loadWords, PROGRESS_KEY as NAMAZ_PROGRESS_KEY } from '@/lib/namaz-words';
 import ZikrWidget from '@/components/ZikrWidget';
 import TodayCard from '@/components/TodayCard';
-import PullToRefresh from '@/components/PullToRefresh';
 import OnboardingTour from '@/components/OnboardingTour';
 import { toast } from 'sonner';
 import { todayBerlin } from '@/lib/date';
@@ -85,7 +84,6 @@ export default function HomePage() {
   // bei schneller Verbindung/sofortigem "nicht eingeloggt" abgeschnitten
   // zu werden - haengt bewusst nicht am echten Ladezustand.
   const [splashMinElapsed, setSplashMinElapsed] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
   const [user, setUser] = useState<any>(null);
   const [notifPerm, setNotifPerm] = useState<string>('granted'); // default: nicht anzeigen
   const [profile, setProfile] = useState<any>(null);
@@ -259,7 +257,7 @@ export default function HomePage() {
       clearTimeout(safetyTimer);
       subscription.unsubscribe();
     };
-  }, [router, refreshKey]);
+  }, [router]);
 
   /* Leitet die Werte für das gewählte Gebet aus dem Tageszustand ab — ohne
      Netzwerk, damit das Umschalten sofort reagiert. */
@@ -540,8 +538,6 @@ export default function HomePage() {
       {/* Einfuehrung beim allerersten Start - zeigt sich selbst nur einmal
           pro Geraet (localStorage), rendert also fuer alle danach nichts */}
       <OnboardingTour />
-
-      <PullToRefresh onRefresh={() => setRefreshKey(k => k + 1)}>
 
       {/* ── Begruessung: offen auf dem Hintergrund, keine eigene Box - die
           naechste Karte (TodayCard) ist der einzige wirklich umrandete
@@ -936,7 +932,6 @@ export default function HomePage() {
           </div>
         );
       })()}
-      </PullToRefresh>
     </main>
   );
 }
