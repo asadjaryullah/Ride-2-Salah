@@ -4,8 +4,8 @@ import { useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { hapticTap } from '@/lib/haptics';
 
-const TRIGGER_DISTANCE = 70;
-const MAX_PULL = 110;
+const TRIGGER_DISTANCE = 32;
+const MAX_PULL = 48;
 
 /**
  * Zieht man ganz oben nach unten, laedt die Seite neu - klassisches
@@ -44,9 +44,16 @@ export default function PullToRefresh({
     if (!dragging.current) return;
     const dy = e.clientY - startY.current;
     if (dy <= 0) { setPull(0); return; }
-    // Gedaempft statt 1:1, wie ein Gummiband - fuehlt sich natuerlicher an
-    // als eine starre Grenze.
-    setPull(Math.min(dy * 0.5, MAX_PULL));
+    /* Echtes Gummiband statt linear bis zum harten Anschlag bei MAX_PULL:
+       vorher blieb der Finger weiter in Bewegung, waehrend der Inhalt
+       abrupt stehenblieb, sobald MAX_PULL erreicht war - das hat sich
+       wie ein kaputter Mechanismus angefuehlt ("nickt" nach unten weg
+       statt zu bremsen). Diese Formel (gleiche Kurve wie UIScrollViews
+       natives Ueberziehen) naehert sich MAX_PULL nur asymptotisch an,
+       der Widerstand nimmt also mit zunehmender Zugdistanz spuerbar zu,
+       statt irgendwann einfach "einzufrieren". */
+    const RESISTANCE = 0.55;
+    setPull((dy * MAX_PULL * RESISTANCE) / (MAX_PULL + RESISTANCE * dy));
   };
 
   const handlePointerUp = () => {
