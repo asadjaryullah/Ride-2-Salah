@@ -180,7 +180,7 @@ export default function LearnPage() {
   const correctAnswer = currentQuizWord?.german ?? '';
 
   return (
-    <main className="min-h-screen flex flex-col p-5 pb-28" style={{ background: 'var(--app-bg)' }}>
+    <main className="min-h-screen flex flex-col p-5 pt-safe pb-28" style={{ background: 'var(--app-bg)' }}>
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">

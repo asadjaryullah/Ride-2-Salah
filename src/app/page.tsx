@@ -396,8 +396,8 @@ export default function HomePage() {
         style={{
           background: 'var(--app-bg)',
           height: '100vh',
-          paddingTop: 'calc(2.5rem + env(safe-area-inset-top))',
-          paddingBottom: 'calc(1.75rem + env(safe-area-inset-bottom))',
+          paddingTop: 'calc(2rem + env(safe-area-inset-top))',
+          paddingBottom: 'calc(2rem + env(safe-area-inset-bottom))',
         }}>
         <div className="absolute inset-0 pointer-events-none"
           style={{ background: 'radial-gradient(ellipse at 50% 42%, var(--app-gold-dim), transparent 62%)' }} />

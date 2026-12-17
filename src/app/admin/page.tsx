@@ -606,7 +606,7 @@ export default function AdminPage() {
 
       {/* HEADER */}
       <div className="w-full px-4 py-3 flex items-center justify-between sticky top-0 z-10"
-        style={{ background: 'var(--app-surface1)', borderBottom: '1px solid var(--app-border)', boxShadow: '0 1px 8px rgba(0,0,0,0.08)' }}>
+        style={{ background: 'var(--app-surface1)', borderBottom: '1px solid var(--app-border)', boxShadow: '0 1px 8px rgba(0,0,0,0.08)', paddingTop: 'calc(0.75rem + env(safe-area-inset-top))' }}>
         <button className="h-9 w-9 flex items-center justify-center rounded-xl transition hover:opacity-80"
           style={{ background: 'var(--app-surface2)', border: '1px solid var(--app-border)', color: 'var(--app-text2)' }}
           onClick={() => router.push('/')}>
