@@ -395,7 +395,7 @@ export default function HomePage() {
       <div className="flex flex-col items-center justify-center gap-8 px-8 relative overflow-hidden"
         style={{
           background: 'var(--app-bg)',
-          height: '100vh',
+          height: '100dvh',
           paddingTop: 'calc(2rem + env(safe-area-inset-top))',
           paddingBottom: 'calc(2rem + env(safe-area-inset-bottom))',
         }}>

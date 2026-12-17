@@ -48,8 +48,10 @@ export default function ZikrWidget({ userId }: { userId: string }) {
         transition: 'border-color 0.2s ease-out, box-shadow 0.2s ease-out, transform 0.15s ease-out',
       }}
     >
-      {/* Auf Kreise+Zahl reduziert - weder "Zikr"-Ueberschrift noch
-          Ring-Beschriftung (Tasbih/Istighfar/Dua), genau wie im Mockup. */}
+      {/* "Zikr"-Ueberschrift wieder da (ohne sie wusste man nicht, was die
+          Kachel zeigt) - Ring-Beschriftung (Tasbih/Istighfar/Dua) bleibt
+          bewusst weg, genau wie im Mockup. */}
+      <p className="text-sm font-bold mb-3" style={{ color: 'var(--app-text)' }}>Zikr</p>
       <div className="flex justify-between items-center">
         <Ring color="var(--app-rose)" percent={data.zikr1} />
         <Ring color="var(--app-blue)" percent={data.zikr2} />
