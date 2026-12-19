@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Loader2, Navigation, User, Phone, CheckSquare, MapPin, MessageCircle, XCircle, ArrowLeft, RotateCcw, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { todayBerlin } from '@/lib/date';
+import { currentPrayerDay } from '@/lib/date';
 import { shareText, openWhatsAppChat } from '@/lib/share';
 import { watchPosition, clearWatch } from '@/lib/geolocation';
 import { Capacitor } from '@capacitor/core';
@@ -131,7 +131,7 @@ export default function DriverDashboard() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const today = todayBerlin();
+      const today = currentPrayerDay();
 
       const { data: ride } = await supabase
         .from('rides')

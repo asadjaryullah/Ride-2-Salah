@@ -11,7 +11,7 @@ import { ChevronLeft, Loader2, Settings, CheckCircle2, UserRound, X } from "luci
 import { Sunrise, Sun, Sunset, Moon, CloudMoon, Clock } from "lucide-react";
 import { toast } from "sonner";
 import MapComponent from '@/components/MapComponent';
-import { todayBerlin } from '@/lib/date';
+import { currentPrayerDay } from '@/lib/date';
 import { isMainAdmin } from "@/lib/admin";
 import { hapticSuccess } from "@/lib/haptics";
 import { shareText } from "@/lib/share";
@@ -173,14 +173,14 @@ function SelectPrayerContent() {
   useEffect(() => {
     const init = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      const today = todayBerlin();
+      const today = currentPrayerDay();
 
       const { data: prayersData } = await supabase.from('prayer_times').select('*').order('sort_order', { ascending: true });
       if (prayersData) setPrayers(prayersData);
 
       // Fetch waiting counts per prayer
       if (prayersData) {
-        const today = todayBerlin();
+        const today = currentPrayerDay();
         const counts: Record<string, number> = {};
         await Promise.all(prayersData.map(async (p) => {
           const { count } = await supabase.from('ride_requests')
@@ -237,7 +237,7 @@ function SelectPrayerContent() {
           const { data: { user } } = await supabase.auth.getUser();
           if (!user) return;
           const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single();
-          const today = todayBerlin();
+          const today = currentPrayerDay();
 
           const { error } = await supabase.from('rides').insert({
             driver_id: user.id,

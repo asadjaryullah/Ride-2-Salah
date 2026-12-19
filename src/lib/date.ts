@@ -18,6 +18,30 @@ export function todayBerlin(): string {
 }
 
 /**
+ * Kalendertag, mit dem Fahrten/Zusagen/Wartelisten fuer EIN Gebet abgeglichen
+ * werden muessen (ride_date/request_date/maybe_date/prayer_date) — normal-
+ * erweise identisch mit todayBerlin(), ausser zwischen Mitternacht und dem
+ * spaeten Vormittag (hart bei 10 Uhr gekappt, selbst im tiefsten Winter
+ * liegt Fajr in Bensheim nie so spaet).
+ *
+ * Eine nach dem Ischaa-Gebet fuer Fajr angelegte Fahrt traegt das Kalender-
+ * datum des Abends, an dem sie erstellt wurde (z.B. 19.12., 23 Uhr) — Fajr
+ * selbst findet aber erst Stunden spaeter statt, am naechsten Kalendertag
+ * (20.12., 6 Uhr). Jede Abfrage, die "heutige" Fahrten/Zusagen anhand von
+ * todayBerlin() sucht, haette ab Mitternacht (sobald todayBerlin() auf den
+ * 20.12. springt) genau diese Fahrt nicht mehr gefunden — sie verschwand
+ * fuer Stunden, bis Fajr tatsaechlich stattfand. Dieser Helfer bleibt in
+ * dem Fenster auf dem VORTAG stehen, damit genau das nicht mehr passiert.
+ */
+export function currentPrayerDay(): string {
+  const today = todayBerlin();
+  const nowHHMM = new Date().toLocaleTimeString('sv-SE', {
+    timeZone: BERLIN_TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+  return nowHHMM < '10:00' ? addDaysBerlin(today, -1) : today;
+}
+
+/**
  * Berliner Kalendertag + Wanduhrzeit ("13:15") in den tatsaechlichen
  * UTC-Zeitpunkt umrechnen — mit Sommer-/Winterzeit, ohne Zeitzonen-Datenbank.
  *

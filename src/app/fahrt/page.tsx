@@ -5,7 +5,7 @@ import { useTransitionRouter } from 'next-view-transitions';
 import { Card } from "@/components/ui/card";
 import { Car, Navigation, ChevronRight, User, Clock } from "lucide-react";
 import { supabase } from '@/lib/supabase';
-import { todayBerlin } from '@/lib/date';
+import { currentPrayerDay } from '@/lib/date';
 import { Skeleton } from '@/components/Skeleton';
 
 type Prayer = { id: string; name: string; time: string };
@@ -53,7 +53,7 @@ export default function FahrtPage() {
     const loadActiveRide = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const today = todayBerlin();
+      const today = currentPrayerDay();
       const [{ data: driverRide }, { data: booking }] = await Promise.all([
         supabase.from('rides').select('id').eq('driver_id', user.id).eq('status', 'active').eq('ride_date', today).limit(1).maybeSingle(),
         supabase.from('bookings').select('ride_id, rides!inner(status, ride_date)').eq('passenger_id', user.id).eq('status', 'accepted').eq('rides.status', 'active').eq('rides.ride_date', today).limit(1).maybeSingle(),
@@ -93,7 +93,7 @@ export default function FahrtPage() {
         if (profile?.gender) gender = profile.gender;
       }
 
-      const today = todayBerlin();
+      const today = currentPrayerDay();
       const { data: ridesData } = await supabase
         .from('rides')
         .select('id,driver_name,seats')

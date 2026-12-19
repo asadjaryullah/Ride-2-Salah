@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { sendPushToGender, sendPushToUser } from "@/lib/webpush";
+import { currentPrayerDay } from "@/lib/date";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,8 +48,11 @@ export async function POST(req: Request) {
       [userData.user.id]
     );
 
-    // Notify waiting passengers personally
-    const todayStr = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+    // Notify waiting passengers personally - currentPrayerDay() statt des
+    // reinen Kalendertags, sonst wuerden nach Mitternacht angelegte
+    // Warteliste-Eintraege fuer ein nach Ischaa angebotenes Fajr nicht mehr
+    // gefunden (sie tragen noch das Datum des Vortags). Siehe dort.
+    const todayStr = currentPrayerDay();
     const { data: waitingReqs } = await supabase.from('ride_requests')
       .select('user_id').eq('prayer_id', prayer_id).eq('request_date', todayStr).eq('status', 'waiting');
     let sentToWaiting = 0;

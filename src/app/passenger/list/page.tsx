@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { Button } from "@/components/ui/button";
 import { User, ChevronLeft, MapPin, Loader2, Users, CheckCircle2, MessageCircle, Phone, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
-import { todayBerlin } from '@/lib/date';
+import { currentPrayerDay } from '@/lib/date';
 import { openWhatsAppChat } from '@/lib/share';
 import { getCurrentPosition } from '@/lib/geolocation';
 import { Capacitor } from '@capacitor/core';
@@ -37,7 +37,7 @@ function PassengerListContent() {
 
   useEffect(() => {
     const fetchRidesAndBookings = async () => {
-      const today = todayBerlin();
+      const today = currentPrayerDay();
       const { data: { user } } = await supabase.auth.getUser();
 
       let myGender = 'male';
