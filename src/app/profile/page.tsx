@@ -474,6 +474,14 @@ function ringDash(value: number, goal: number, circumference: number) {
 function StatsTab() {
   const [loading, setLoading] = useState(true);
   const [allRides, setAllRides] = useState<any[]>([]);
+  // Wie viele EINZELNE Gebete (Fajr/Dhuhr/Asr/Maghrib/Isha) an einem Tag
+  // GPS-bestaetigt wurden - getrennt von allRides/visitDates, die pro Tag
+  // bewusst nur EINEN Eintrag halten (fuer die Tage-basierte Monatszahl und
+  // die Fahrer/Mitfahrer/Zu-Fuss-Einordnung). Ohne diese separate Zaehlung
+  // zeigte der Kalender-Ring selbst bei mehreren Gebeten am selben Tag immer
+  // nur "1x", weil die Quelle dafuer schon auf einen Eintrag pro Tag
+  // zusammengefasst war, bevor ueberhaupt gezaehlt wurde.
+  const [dailyPrayerCounts, setDailyPrayerCounts] = useState<Record<string, number>>({});
   const [eventVisits, setEventVisits] = useState<{ date: string }[]>([]);
   const [zikrDays, setZikrDays] = useState<{ date: string }[]>([]);
   const [learnedWordCount, setLearnedWordCount] = useState(0);
@@ -515,6 +523,16 @@ function StatsTab() {
       // noch dazu, einen bestaetigten Besuchstag zusaetzlich zu beschriften.
       const { data: visitData } = await supabase.from('mosque_visits').select('visit_date').eq('user_id', user.id);
       const visitDates = new Set((visitData ?? []).map(v => v.visit_date));
+
+      // Pro Tag zaehlen statt nur "war da" (Set) - mosque_visits hat eine
+      // eigene Zeile je Gebet (eindeutig ueber user_id+prayer_name+visit_date,
+      // siehe MosqueDetector.tsx), ein Tag mit 3 bestaetigten Gebeten liefert
+      // hier also 3 Zeilen mit demselben visit_date.
+      const prayerCounts: Record<string, number> = {};
+      for (const v of visitData ?? []) {
+        prayerCounts[v.visit_date] = (prayerCounts[v.visit_date] ?? 0) + 1;
+      }
+      setDailyPrayerCounts(prayerCounts);
 
       const { data: driverData } = await supabase.from('rides').select('ride_date').eq('driver_id', user.id).eq('status', 'completed');
       const driverDates = new Set((driverData ?? []).map(r => r.ride_date));
@@ -614,7 +632,7 @@ function StatsTab() {
   const getDailyCount = (day: number) => {
     const dayStr = day.toString().padStart(2, '0');
     const fullDate = `${year}-${(month + 1).toString().padStart(2, '0')}-${dayStr}`;
-    return allRides.filter(r => r.date === fullDate).length;
+    return dailyPrayerCounts[fullDate] ?? 0;
   };
 
   const getRingStyle = (count: number) => {
